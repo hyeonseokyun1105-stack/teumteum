@@ -101,6 +101,13 @@ class CollectTest(unittest.TestCase):
             collect.run(TODAY, fake_get, ask)
         self.assertFalse(self.state.exists())
 
+    def test_rejected_key_is_only_a_warning(self):
+        def ask(*_):
+            raise collect.KeyRejected("401")
+        self.assertEqual(0, collect.run(TODAY, fake_get, ask))
+        self.assertFalse(self.state.exists())
+        self.assertFalse(self.tips.exists())
+
     def test_no_new_sources_no_ai_call(self):
         docs = {url: {"used": "2026-12-23"} for _, url in collect.DOCS}
         self.state.write_text(json.dumps({"seen": ["cc-v9", "cx-x1"], "docs": docs}))

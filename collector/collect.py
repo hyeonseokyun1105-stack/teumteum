@@ -47,6 +47,10 @@ SKIP_LINE = re.compile(
     r"claude -p|mantle|google cloud|aws|policy|organization|self-hosted", re.I)
 
 
+class KeyRejected(RuntimeError):
+    """BAZE가 키를 받아 주지 않음."""
+
+
 def fetch(url, tries=3):
     request = urllib.request.Request(url, headers={"User-Agent": "tips-collector/1.0"})
     for attempt in range(tries):
@@ -189,7 +193,8 @@ def ask_baze(sources, titles, key):
         with urllib.request.urlopen(request, timeout=180) as response:
             answer = json.load(response)
     except urllib.error.HTTPError as error:
-        raise RuntimeError(f"BAZE 오류 {error.code}: {error.read(500).decode('utf-8', 'replace')}") from None
+        kind = KeyRejected if error.code == 401 else RuntimeError
+        raise kind(f"BAZE 오류 {error.code}: {error.read(500).decode('utf-8', 'replace')}") from None
     usage, billing = answer.get("usage") or {}, answer.get("billing") or {}
     print(f"BAZE 사용: 모델 {BAZE_MODEL}, 입력 {usage.get('prompt_tokens', '?')} 토큰, "
           f"출력 {usage.get('completion_tokens', '?')} 토큰, 차감 크레딧 {billing.get('deducted_credit', '응답에 없음')}")
@@ -273,7 +278,13 @@ def run(today=None, get=fetch, ask=ask_baze):
             print("BAZE_API_KEY가 없어 여기서 멈춥니다. 저장된 팁은 그대로입니다.")
             return 1
         print(describe_key(key))
-        added = accept(ask(sources, [t["title"] for t in tips], key), sources, tips)
+        try:
+            drafts = ask(sources, [t["title"] for t in tips], key)
+        except KeyRejected as error:
+            # 키를 고칠 때까지 매일 실패 메일이 오지 않게, 경고만 남기고 끝낸다. 자료는 다음에 다시 읽는다.
+            print(f"::warning title=BAZE 키 거절::{error}")
+            return 0
+        added = accept(drafts, sources, tips)
         tips = added + tips
         for source in sources:
             if source["key"] == "doc":

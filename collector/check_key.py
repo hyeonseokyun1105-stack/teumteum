@@ -14,13 +14,20 @@ key = clean_key(copied or "")
 if not key:
     raise SystemExit("복사된 글자가 없습니다. BAZE에서 키를 복사한 뒤 다시 실행해 주세요.")
 print(describe_key(key))
-request = urllib.request.Request(BAZE_URL.rstrip("/") + "/credits/",
-                                 headers={"Authorization": f"Bearer {key}", "User-Agent": "tips-collector/1.0"})
-try:
-    with urllib.request.urlopen(request, timeout=30) as response:
-        left = (json.load(response).get("total") or {}).get("remaining", "확인 안 됨")
-    print(f"정상 키입니다. 남은 크레딧: {left}")
-except urllib.error.HTTPError as error:
-    print(f"거절됨 ({error.code}): {error.read(300).decode('utf-8', 'replace')}")
-except (urllib.error.URLError, ValueError, UnicodeError) as error:
-    print(f"확인하지 못했습니다: {type(error).__name__}")
+
+
+def ask(headers):
+    request = urllib.request.Request(BAZE_URL.rstrip("/") + "/credits/", headers={**headers, "User-Agent": "tips-collector/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            left = (json.load(response).get("total") or {}).get("remaining", "확인 안 됨")
+        return f"정상 키입니다. 남은 크레딧: {left}"
+    except urllib.error.HTTPError as error:
+        return f"거절됨 ({error.code}): {error.read(300).decode('utf-8', 'replace')}"
+    except (urllib.error.URLError, ValueError, UnicodeError) as error:
+        return f"확인하지 못했습니다: {type(error).__name__}"
+
+
+# BAZE 문서에 나온 두 가지 인증 방식을 모두 시험한다.
+print("방식 1:", ask({"Authorization": f"Bearer {key}"}))
+print("방식 2:", ask({"x-api-key": key}))
