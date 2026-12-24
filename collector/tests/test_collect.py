@@ -108,8 +108,13 @@ class CollectTest(unittest.TestCase):
         self.assertEqual(0, self.asked)
 
     def test_key_is_cleaned(self):
-        for text in ("abc", " abc\n", '"abc"', "BAZE_API_KEY=abc", "BAZE_API_KEY = 'abc'", "Bearer abc"):
+        for text in ("abc", " abc\n", '"abc"', "BAZE_API_KEY=abc", "BAZE_API_KEY = 'abc'", "Bearer abc", "\x16abc", "\u200babc\ufeff"):
             self.assertEqual("abc", collect.clean_key(text))
+
+    def test_key_description_never_leaks_key(self):
+        text = collect.describe_key("sk-proj-SECRETSECRETSECRET")
+        self.assertIn("OpenAI", text)
+        self.assertNotIn("SECRET", text)
 
     def test_old_news_expires_but_howto_stays(self):
         tips = [{"kind": "new", "date": "2026-09-01"}, {"kind": "howto", "date": "2026-01-01"}]

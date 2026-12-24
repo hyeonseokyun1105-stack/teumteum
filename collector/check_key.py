@@ -1,12 +1,18 @@
-"""BAZE 키가 맞는지 내 컴퓨터에서 확인한다. 크레딧은 들지 않고, 입력한 키는 화면에 보이거나 저장되지 않는다."""
-import getpass
+"""BAZE 키가 맞는지 내 컴퓨터에서 확인한다. 크레딧은 들지 않고, 키는 화면에 보이거나 저장되지 않는다.
+
+BAZE에서 키를 복사한 다음 바로 실행하면 된다. 복사해 둔 값을 직접 읽으므로 붙여넣지 않아도 된다.
+"""
 import json
+import subprocess
 import urllib.error
 import urllib.request
 
 from collect import BAZE_URL, clean_key, describe_key
 
-key = clean_key(getpass.getpass("BAZE 키를 붙여넣고 Enter (화면에는 보이지 않아요): "))
+copied = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"], capture_output=True, text=True).stdout
+key = clean_key(copied or "")
+if not key:
+    raise SystemExit("복사된 글자가 없습니다. BAZE에서 키를 복사한 뒤 다시 실행해 주세요.")
 print(describe_key(key))
 request = urllib.request.Request(BAZE_URL.rstrip("/") + "/credits/",
                                  headers={"Authorization": f"Bearer {key}", "User-Agent": "tips-collector/1.0"})

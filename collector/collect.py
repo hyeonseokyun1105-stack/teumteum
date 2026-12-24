@@ -234,6 +234,7 @@ def tidy(tips, today):
 
 def clean_key(text):
     """키를 'BAZE_API_KEY=값'이나 따옴표째로 등록했어도 값만 꺼낸다."""
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\u200b-\u200f\u2060\ufeff]", "", text)  # 붙여넣을 때 섞이는 안 보이는 글자
     text = re.sub(r"^\s*(export\s+)?BAZE_API_KEY\s*=", "", text)
     return re.sub(r"^Bearer\s+", "", text.strip().strip("'\"")).strip()
 
@@ -242,7 +243,13 @@ def describe_key(key):
     """키 내용은 드러내지 않고, 잘못 붙여넣었을 때 보이는 특징만 알려 준다."""
     signs = [name for name, bad in (("가려진 키(* 또는 ...)", "*" in key or "..." in key or "…" in key),
                                     ("중간에 공백이나 줄바꿈", bool(re.search(r"\s", key))),
-                                    ("영문이 아닌 글자", not key.isascii())) if bad]
+                                    ("영문이 아닌 글자", not key.isascii()),
+                                    ("인터넷 주소로 보임", key.startswith("http")),
+                                    ("OpenAI 키로 보임", key.startswith("sk-proj-")),
+                                    ("Anthropic 키로 보임", key.startswith("sk-ant-")),
+                                    ("Google 키로 보임", key.startswith("AIza")),
+                                    ("GitHub 토큰으로 보임", key.startswith(("ghp_", "github_pat_"))),
+                                    ("키라기에는 너무 짧음", len(key) < 20)) if bad]
     return f"키 길이 {len(key)}자, 이상한 점: {', '.join(signs) or '없음'}"
 
 
