@@ -39,7 +39,13 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash android/phone-test.sh
+          script: bash android/phone-test.sh > phone.log 2>&1 && touch passed || true
+      - name: 결과
+        if: always()
+        run: |
+          cat phone.log
+          echo "::notice title=가상 휴대폰 ${{ matrix.api }}::$(tail -c 3500 phone.log | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
+          test -f passed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
