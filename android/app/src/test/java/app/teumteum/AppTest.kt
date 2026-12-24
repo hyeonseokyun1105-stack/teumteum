@@ -35,7 +35,8 @@ class AppTest {
 
     @Before fun setUp() {
         Tips.forget()
-        CardActivity.isOpen = false
+        CardActivity.isVisible = false
+        CardActivity.closedAt = -60_000L
         prefs = Prefs(app)
         ShadowSettings.setCanDrawOverlays(true)
     }
@@ -128,7 +129,7 @@ class AppTest {
     private fun started() = shadowOf(app).run { var last: Intent? = null; while (true) last = nextStartedActivity ?: break; last }
     private fun send(action: String) {
         app.sendBroadcast(Intent(action))
-        shadowOf(android.os.Looper.getMainLooper()).idle()
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
     }
 
     @Test fun `화면이 꺼지면 카드를 준비하고 조건이 안 맞으면 띄우지 않는다`() {
@@ -172,17 +173,39 @@ class AppTest {
         a.findViewById<View>(R.id.close).performClick()
         assertTrue(a.isFinishing)
         c.pause().stop().destroy()
-        assertFalse(CardActivity.isOpen)
+        assertFalse(CardActivity.isVisible)
+        // 방금 닫았으면 뒤늦게 온 켜짐 신호가 카드를 다시 부르지 않는다
+        Robolectric.buildService(ScreenService::class.java).create()
+        started()
+        send(Intent.ACTION_SCREEN_ON)
+        assertNull(started())
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(4))
+        send(Intent.ACTION_SCREEN_ON)
+        assertNotNull(started())
     }
 
     @Test fun `화면이 꺼지면 남고 다른 앱에 가려지면 닫힌다`() {
         val power = shadowOf(app.getSystemService(PowerManager::class.java))
-        val a = card()
+        val a = card().windowFocusChanged(true)
         power.turnScreenOn(false)
         a.pause().stop()
         assertFalse(a.get().isFinishing)
         power.turnScreenOn(true)
         a.restart().start().resume().pause().stop()
+        assertTrue(a.get().isFinishing)
+    }
+
+    @Test fun `켜지는 도중 가려진 카드는 닫히지 않고 같은 팁을 지킨다`() {
+        val power = shadowOf(app.getSystemService(PowerManager::class.java))
+        power.turnScreenOn(false)
+        val a = Robolectric.buildActivity(CardActivity::class.java).create().start().resume().visible()
+        val title = a.get().text(R.id.title)
+        power.turnScreenOn(true)
+        a.pause().stop()
+        assertFalse(a.get().isFinishing)
+        a.newIntent(Intent())
+        assertEquals(title, a.get().text(R.id.title))
+        a.restart().start().resume().windowFocusChanged(true).pause().stop()
         assertTrue(a.get().isFinishing)
     }
 

@@ -12,7 +12,10 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 
@@ -21,12 +24,23 @@ import android.util.Log
  * 계속 떠 있는 서비스가 필요하다. 신호가 올 때만 일하므로 평소에는 아무것도 하지 않는다.
  */
 class ScreenService : Service() {
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** 켜진 뒤에도 카드가 안 보이면 띄운다. 그 사이 사용자가 닫은 카드는 다시 부르지 않는다. */
+    private fun ensureCard(context: Context) {
+        val justClosed = SystemClock.elapsedRealtime() - CardActivity.closedAt < 3000
+        if (!CardActivity.isVisible && !justClosed) showCard(context)
+    }
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 // 매번 띄울 때는 화면이 꺼진 사이 미리 준비해 둔다. 켜는 순간 기다림 없이 보인다.
                 Intent.ACTION_SCREEN_OFF -> if (Prefs(context).intervalMinutes == 0) showCard(context)
-                Intent.ACTION_SCREEN_ON -> if (!CardActivity.isOpen) showCard(context)
+                Intent.ACTION_SCREEN_ON -> {
+                    handler.removeCallbacksAndMessages(null)
+                    handler.postDelayed({ ensureCard(context) }, 300)
+                }
             }
         }
     }
@@ -53,6 +67,7 @@ class ScreenService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
         unregisterReceiver(receiver)
         super.onDestroy()
     }

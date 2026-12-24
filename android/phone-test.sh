@@ -20,11 +20,16 @@ adb install -r "$APK" || exit 1
 adb shell appops set $APP SYSTEM_ALERT_WINDOW allow
 adb logcat -c
 adb shell am start -W -n $APP/.MainActivity; sleep 2; shot 0-main
+sleep 15 # 설치 직후의 뒷정리가 끝나기를 기다린다
 adb shell input keyevent KEYCODE_HOME; sleep 1
 
-off; on; check 1-켜면-뜬다 yes
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
-adb shell input swipe $((W/2)) $((H*6/10)) $((W/2)) $((H/10)) 200; check 2-밀면-닫힌다 no
+swipe() { adb shell input swipe $((W/2)) $((H*6/10)) $((W/2)) $((H/10)) 200; }
+off; on; check 1-켜면-뜬다 yes
+for i in 1 2 3; do
+  swipe; check 2-밀면-닫힌다-$i no
+  off; on; check 2-다시-켜면-뜬다-$i yes
+done
 off; on; check 3-다시-켜면-뜬다 yes
 adb shell wm dismiss-keyguard; check 4-잠금이-풀려도-남는다 yes
 adb shell input keyevent KEYCODE_HOME; check 5-홈으로-가면-사라진다 no
