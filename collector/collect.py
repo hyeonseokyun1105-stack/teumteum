@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 
 from common import STATE_FILE, TIPS_FILE, check_tip, is_duplicate, load, public, save
 
@@ -289,5 +290,26 @@ def run(today=None, get=fetch, ask=ask_baze):
     return 0
 
 
+def by_hand(command, path):
+    """BAZE 없이 갱신한다. sources: 새 자료를 파일로 꺼내기, drafts: 직접 쓴 초안을 같은 검사로 넣기."""
+    if command == "sources":
+        sources, errors = gather(load(STATE_FILE, {"seen": [], "docs": {}}), date.today())
+        save(path, {"sources": sources})
+        print(f"새 자료 {len(sources)}개, 오류 {errors}")
+        return 0
+    data = load(path, None)
+    os.environ["BAZE_API_KEY"] = "by-hand"  # 실제로 부르지 않으므로 아무 값이나 된다
+    # 초안을 쓸 때 읽은 자료를 그대로 써야 근거를 대조할 수 있다.
+    saved = {s["url"]: s for s in data["sources"]}
+
+    def ask(sources, titles, key):
+        if [s["url"] for s in sources] != list(saved):
+            raise RuntimeError("그사이 새 자료가 나왔습니다. sources부터 다시 하세요.")
+        return data["tips"]
+    return run(ask=ask)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] in ("sources", "drafts"):
+        sys.exit(by_hand(sys.argv[1], Path(sys.argv[2])))
     sys.exit(run())

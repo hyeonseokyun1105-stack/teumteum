@@ -1,7 +1,16 @@
 {
  "version": 1,
- "updatedAt": "2026-12-24T13:27:31Z",
+ "updatedAt": "2026-12-24T16:30:15Z",
  "tips": [
+  {
+   "id": "3c5309f03be4",
+   "tool": "claude",
+   "kind": "howto",
+   "title": "대화가 길어져도 알아서 정리돼요",
+   "body": "대화가 가득 차기 전에 Claude Code가 앞 내용을 자동으로 줄여 줘요. 길어졌다고 일부러 끊지 않아도 괜찮아요.",
+   "url": "https://code.claude.com/docs/en/best-practices",
+   "date": "2026-12-25"
+  },
   {
    "id": "seed-01",
    "tool": "claude",
@@ -316,6 +325,35 @@
    "try": "무엇을 확인했고, 아직 확인하지 못한 건 뭐야?"
   },
   {
+   "id": "seed-40",
+   "tool": "codex",
+   "kind": "new",
+   "title": "일하는 중에도 새 대화를 열어요",
+   "body": "Codex CLI 0.180.0부터 작업이 끝나길 기다리지 않아도 새 대화를 시작하거나 예전 대화를 다시 열 수 있어요.",
+   "url": "https://developers.openai.com/codex/changelog/#github-release-493867928",
+   "date": "2026-12-23"
+  },
+  {
+   "id": "116dc7af1f08",
+   "tool": "claude",
+   "kind": "new",
+   "title": "긴 목표도 /goal에 맡기기",
+   "body": "이제 /goal에 최대 8,000자까지 적을 수 있고, 목표를 이루면 전보다 빨리 멈춰요. 끝낼 조건을 분명히 적을수록 좋아요.",
+   "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.354",
+   "date": "2026-12-21",
+   "try": "/goal 테스트가 모두 통과하면 끝. 20번 안에 안 되면 멈춰 줘"
+  },
+  {
+   "id": "117491ba58cd",
+   "tool": "claude",
+   "kind": "new",
+   "title": "오래된 메모도 점검받기",
+   "body": "지침 점검 명령이 이제 Claude가 저장한 메모까지 살펴봐요. 글을 이상하게 만드는 말투 규칙도 찾아 줘요.",
+   "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.354",
+   "date": "2026-12-21",
+   "try": "/doctor prompt-audit"
+  },
+  {
    "id": "seed-33",
    "tool": "claude",
    "kind": "new",
@@ -354,6 +392,25 @@
    "date": "2026-12-21"
   },
   {
+   "id": "90e5c817772c",
+   "tool": "claude",
+   "kind": "new",
+   "title": "지우기 전에 폴더부터 확인하기",
+   "body": "Claude가 폴더를 지우려고 물을 때, 명령이 어느 폴더에서 실행되는지 보여 주는 경우가 늘었어요. 허락하기 전에 그 위치를 꼭 보세요.",
+   "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
+   "date": "2026-12-18"
+  },
+  {
+   "id": "a3606eb38cff",
+   "tool": "claude",
+   "kind": "new",
+   "title": "알림에 답변 내용이 보여요",
+   "body": "이제 컴퓨터 알림에 대화 이름과 답변 첫머리가 떠요. 남에게 보이기 싫으면 /config에서 알림 미리 보기를 끄세요.",
+   "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
+   "date": "2026-12-18",
+   "try": "/config"
+  },
+  {
    "id": "seed-37",
    "tool": "claude",
    "kind": "new",
@@ -372,6 +429,15 @@
    "date": "2026-12-14"
   },
   {
+   "id": "seed-41",
+   "tool": "codex",
+   "kind": "new",
+   "title": "ChatGPT와 사용량을 같이 써요",
+   "body": "Plus, Pro, Business에서는 ChatGPT와 Codex가 사용량을 나눠 써요. Instant로 받은 글 답변은 여기서 빠져요.",
+   "url": "https://developers.openai.com/codex/changelog/#codex-2026-12-14-chat-and-work",
+   "date": "2026-12-14"
+  },
+  {
    "id": "seed-39",
    "tool": "claude",
    "kind": "new",
@@ -380,24 +446,6 @@
    "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.345",
    "date": "2026-12-10",
    "try": "/changelog"
-  },
-  {
-   "id": "seed-40",
-   "tool": "codex",
-   "kind": "new",
-   "title": "일하는 중에도 새 대화를 열어요",
-   "body": "Codex CLI 0.180.0부터 작업이 끝나길 기다리지 않아도 새 대화를 시작하거나 예전 대화를 다시 열 수 있어요.",
-   "url": "https://developers.openai.com/codex/changelog/#github-release-493867928",
-   "date": "2026-12-23"
-  },
-  {
-   "id": "seed-41",
-   "tool": "codex",
-   "kind": "new",
-   "title": "ChatGPT와 사용량을 같이 써요",
-   "body": "Plus, Pro, Business에서는 ChatGPT와 Codex가 사용량을 나눠 써요. Instant로 받은 글 답변은 여기서 빠져요.",
-   "url": "https://developers.openai.com/codex/changelog/#codex-2026-12-14-chat-and-work",
-   "date": "2026-12-14"
   },
   {
    "id": "seed-42",

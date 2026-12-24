@@ -22,6 +22,13 @@ Claude Code와 Codex의 공식 문서와 변경 기록만 모으고, 모든 팁�
 저장소의 Settings > Secrets and variables > Actions에 `BAZE_API_KEY`를 등록합니다.
 모델을 바꾸려면 같은 화면의 Variables에 `BAZE_MODEL`을 넣습니다. 기본값은 `claude-haiku-5-5`입니다.
 
+## BAZE 없이 갱신
+
+```
+python collector/collect.py sources 작업.json   # 새 공식 자료 꺼내기
+python collector/collect.py drafts 작업.json    # 파일의 "tips"에 쓴 초안을 검사해서 저장
+```
+
 ## 직접 실행
 
 ```
