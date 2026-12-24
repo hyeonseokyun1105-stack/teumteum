@@ -3,7 +3,7 @@ on:
   schedule:
     - cron: "17 21 * * *"   # 한국 시간 매일 오전 6시 17분
   workflow_dispatch:
-  push:                     # 이 파일을 고치면 바로 한 번 돌려 본다
+  push:                     # 이 파일을 고치면 바로 한 번 실행된다
     branches: [main]
     paths: [".github/workflows/collect.yml"]
 permissions:
