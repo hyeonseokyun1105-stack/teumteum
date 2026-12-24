@@ -14,15 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s collector/tests
       - name: 수집
         shell: bash
         run: |
-          python -u collector/collect.py 2>&1 | tee log.txt; code=${PIPESTATUS[0]}
+          code=0; python -u collector/collect.py > log.txt 2>&1 || code=$?
+          cat log.txt
           echo "::notice title=수집 결과::$(tail -c 3500 log.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
           rm log.txt; exit $code
         env:
