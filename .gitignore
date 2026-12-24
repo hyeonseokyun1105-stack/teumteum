@@ -1,0 +1,10 @@
+.env
+*.jks
+*.keystore
+signing.properties
+android/local.properties
+android/.gradle/
+android/.kotlin/
+**/build/
+__pycache__/
+*.apk

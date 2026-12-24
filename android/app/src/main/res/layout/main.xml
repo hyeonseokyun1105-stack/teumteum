@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="24dp" android:paddingTop="12dp">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:accessibilityHeading="true"
+            android:text="@string/app_name" android:textColor="@color/ink" android:textSize="26sp" android:textStyle="bold" />
+        <TextView android:id="@+id/settings" style="@style/Action" android:text="@string/settings" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/setup" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="24dp" android:layout_marginTop="12dp"
+        android:background="@drawable/box" android:orientation="vertical" android:padding="18dp" android:visibility="gone">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/setup_title" android:text="@string/setup_title" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+        <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:id="@+id/setup_body" android:text="@string/setup_body" android:textSize="15sp" />
+        <TextView android:id="@+id/allow" style="@style/Action" android:layout_width="match_parent" android:layout_marginTop="14dp" android:background="@drawable/fill"
+            android:gravity="center" android:text="@string/allow" android:textColor="@color/on_accent" />
+    </LinearLayout>
+
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="24dp">
+            <TextView android:id="@+id/all" style="@style/Tab" android:text="@string/all" />
+            <TextView android:id="@+id/howto" style="@style/Tab" android:text="@string/kind_howto" />
+            <TextView android:id="@+id/news" style="@style/Tab" android:text="@string/kind_new" />
+            <TextView android:id="@+id/bookmarks" style="@style/Tab" android:text="@string/bookmarks" />
+        </LinearLayout>
+    </HorizontalScrollView>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:divider="@color/line" android:dividerHeight="1dp" android:scrollbars="none" />
+        <TextView android:id="@+id/empty" style="@style/Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:textSize="15sp" />
+    </FrameLayout>
+</LinearLayout>

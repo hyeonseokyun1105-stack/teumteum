@@ -1,0 +1,87 @@
+package app.teumteum
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.media.AudioManager
+import android.os.Build
+import android.os.IBinder
+import android.provider.Settings
+import android.util.Log
+
+/**
+ * 화면이 꺼지고 켜지는 순간을 듣는다. 안드로이드는 이 신호를 실행 중인 앱에만 주기 때문에
+ * 계속 떠 있는 서비스가 필요하다. 신호가 올 때만 일하므로 평소에는 아무것도 하지 않는다.
+ */
+class ScreenService : Service() {
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                // 매번 띄울 때는 화면이 꺼진 사이 미리 준비해 둔다. 켜는 순간 기다림 없이 보인다.
+                Intent.ACTION_SCREEN_OFF -> if (Prefs(context).intervalMinutes == 0) showCard(context)
+                Intent.ACTION_SCREEN_ON -> if (!CardActivity.isOpen) showCard(context)
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_MIN))
+        val open = PendingIntent.getActivity(this, 0, Intent(this, SettingsActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val notification = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_mark)
+            .setContentTitle(getString(R.string.running))
+            .setContentIntent(open)
+            .build()
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(1, notification)
+        }
+        registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) })
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
+
+    override fun onDestroy() {
+        unregisterReceiver(receiver)
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        private const val CHANNEL = "screen"
+
+        fun canShow(context: Context) = Settings.canDrawOverlays(context)
+
+        /** 설정과 권한에 맞춰 서비스를 켜거나 끈다. */
+        fun refresh(context: Context) {
+            val intent = Intent(context, ScreenService::class.java)
+            if (Prefs(context).enabled && canShow(context)) {
+                // 배터리 제한이 걸린 상태에서는 시작이 거절될 수 있다. 다음에 앱을 열 때 다시 시도한다.
+                runCatching { context.startForegroundService(intent) }.onFailure { Log.w("teumteum", "서비스 시작 실패", it) }
+            } else {
+                context.stopService(intent)
+            }
+        }
+
+        fun inCall(context: Context) =
+            context.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
+
+        fun showCard(context: Context) {
+            val prefs = Prefs(context)
+            if (!prefs.enabled || !canShow(context) || inCall(context) || !prefs.isDue(System.currentTimeMillis())) return
+            context.startActivity(CardActivity.intent(context))
+        }
+    }
+}

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="24dp" android:paddingTop="12dp">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:accessibilityHeading="true"
+            android:text="@string/settings" android:textColor="@color/ink" android:textSize="26sp" android:textStyle="bold" />
+        <TextView android:id="@+id/back" style="@style/Action" android:text="@string/back" />
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scrollbars="none">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingTop="8dp" android:paddingBottom="32dp">
+        <Switch android:id="@+id/enabled" style="@style/Line" android:text="@string/enabled" />
+        <TextView style="@style/Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/enabled_note" />
+        <TextView style="@style/Heading" android:accessibilityHeading="true" android:text="@string/interval" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/box">
+            <TextView android:id="@+id/every0" style="@style/Choice" android:text="@string/every0" />
+            <TextView android:id="@+id/every10" style="@style/Choice" android:text="@string/every10" />
+            <TextView android:id="@+id/every30" style="@style/Choice" android:text="@string/every30" />
+            <TextView android:id="@+id/every60" style="@style/Choice" android:text="@string/every60" />
+        </LinearLayout>
+        <TextView style="@style/Heading" android:accessibilityHeading="true" android:text="@string/tools" />
+        <Switch android:id="@+id/claude" style="@style/Line" android:text="@string/claude" />
+        <Switch android:id="@+id/codex" style="@style/Line" android:text="@string/codex" />
+        <TextView style="@style/Heading" android:accessibilityHeading="true" android:text="@string/permissions" />
+        <LinearLayout android:id="@+id/overlay" style="@style/Line" android:orientation="horizontal">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/overlay" android:textColor="@color/ink" android:textSize="16sp" />
+            <TextView android:id="@+id/overlay_status" style="@style/Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/status" android:textSize="14sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/battery" style="@style/Line" android:orientation="horizontal">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/battery" android:textColor="@color/ink" android:textSize="16sp" />
+            <TextView android:id="@+id/battery_status" style="@style/Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/status" android:textSize="14sp" />
+        </LinearLayout>
+        <TextView style="@style/Heading" android:accessibilityHeading="true" android:text="@string/tips" />
+        <TextView android:id="@+id/preview" style="@style/Line" android:text="@string/preview" />
+        <LinearLayout android:id="@+id/sync" style="@style/Line" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sync" android:textColor="@color/ink" android:textSize="16sp" />
+            <TextView android:id="@+id/sync_status" style="@style/Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" />
+        </LinearLayout>
+    </LinearLayout>
+    </ScrollView>
+</LinearLayout>
