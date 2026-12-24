@@ -3,11 +3,20 @@
   "cx-github-release-493867928",
   "cc-v2.1.354",
   "cc-v2.1.353",
-  "cc-v2.1.352"
+  "cc-v2.1.352",
+  "cx-github-release-487135826",
+  "cc-v2.1.349",
+  "cc-v2.1.348",
+  "cx-github-release-483942721"
  ],
  "docs": {
   "https://code.claude.com/docs/en/best-practices": {
    "hash": "e8c15192d7843d37",
+   "next": 6000,
+   "used": "2026-12-25"
+  },
+  "https://learn.chatgpt.com/docs/prompting": {
+   "hash": "8f5007824d785653",
    "next": 6000,
    "used": "2026-12-25"
   }

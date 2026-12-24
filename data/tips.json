@@ -1,7 +1,27 @@
 {
  "version": 1,
- "updatedAt": "2026-12-24T16:30:15Z",
+ "updatedAt": "2026-12-24T18:05:37Z",
  "tips": [
+  {
+   "id": "92322b8e6895",
+   "tool": "codex",
+   "kind": "howto",
+   "title": "캡처를 줄 땐 볼 곳도 짚어 주기",
+   "body": "화면 사진만 보내면 어디가 문제인지 모를 수 있어요. '오른쪽 위 버튼'처럼 봐야 할 곳을 말로 덧붙이세요.",
+   "url": "https://learn.chatgpt.com/docs/prompting",
+   "date": "2026-12-25",
+   "try": "이 화면에서 오른쪽 위 버튼만 봐 줘. 글자가 잘려 보여"
+  },
+  {
+   "id": "b6e83910d839",
+   "tool": "codex",
+   "kind": "howto",
+   "title": "최신 정보는 출처까지 받기",
+   "body": "버전이나 가격처럼 자주 바뀌는 내용은 웹에서 찾아 달라고 하세요. 출처를 함께 받으면 맞는지 직접 확인할 수 있어요.",
+   "url": "https://learn.chatgpt.com/docs/prompting",
+   "date": "2026-12-25",
+   "try": "지금 기준으로 웹에서 찾아보고, 출처 링크도 같이 줘"
+  },
   {
    "id": "3c5309f03be4",
    "tool": "claude",
@@ -409,6 +429,53 @@
    "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
    "date": "2026-12-18",
    "try": "/config"
+  },
+  {
+   "id": "e5e3fc572c6a",
+   "tool": "codex",
+   "kind": "new",
+   "title": "대화만 크게 보고 싶을 때",
+   "body": "Codex CLI에서 Ctrl+X를 누른 다음 o를 누르면 양옆 목록이 숨겨져요. 쓰던 글은 지워지지 않아요.",
+   "url": "https://developers.openai.com/codex/changelog/#github-release-487135826",
+   "date": "2026-12-17"
+  },
+  {
+   "id": "3ccede21cd1e",
+   "tool": "claude",
+   "kind": "new",
+   "title": "Claude API 문서를 바로 찾아 줘요",
+   "body": "앱에 Claude를 넣을 때 공식 문서를 검색해 주는 기능이 기본으로 들어왔어요. Pro 이상 요금제의 터미널에서 쓸 수 있어요.",
+   "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.349",
+   "date": "2026-12-16",
+   "try": "내 앱에 Claude를 연결하는 방법을 공식 문서에서 찾아 알려 줘"
+  },
+  {
+   "id": "56fd3dabaa3f",
+   "tool": "claude",
+   "kind": "new",
+   "title": "같은 허락을 두 번 하지 않기",
+   "body": "자동 모드가 막은 명령 중 &&로 이어진 것도 이제 대화가 끝날 때까지 허락할 수 있어요. 내용을 아는 명령만 그렇게 하세요.",
+   "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.348",
+   "date": "2026-12-15"
+  },
+  {
+   "id": "0eb7936a7f2c",
+   "tool": "codex",
+   "kind": "new",
+   "title": "새 대화의 모델을 확인하세요",
+   "body": "모델을 따로 정하지 않았다면 Codex CLI의 새 대화가 GPT-6.3 Astra로 시작될 수 있어요. 간단한 일이라면 작은 모델로 바꿔 보세요.",
+   "url": "https://developers.openai.com/codex/changelog/#github-release-483942721",
+   "date": "2026-12-15"
+  },
+  {
+   "id": "a644a523f181",
+   "tool": "codex",
+   "kind": "new",
+   "title": "목표는 /goal 다음에 따로 보내기",
+   "body": "지원되는 대화에서는 /goal만 먼저 보내고, 할 일은 그다음 메시지에 적어도 돼요. 긴 부탁을 차분히 쓸 때 편해요.",
+   "url": "https://developers.openai.com/codex/changelog/#github-release-483942721",
+   "date": "2026-12-15",
+   "try": "/goal"
   },
   {
    "id": "seed-37",
