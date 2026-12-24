@@ -195,12 +195,13 @@ class AppTest {
 
     private fun swipe(a: CardActivity, dy: Float) {
         val root = a.findViewById<View>(R.id.root)
-        val x = 500f
+        val x = root.width / 2f
+        val from = root.height * 0.6f
         var t = 0L
         fun send(action: Int, y: Float) = MotionEvent.obtain(0, t, action, x, y, 0).also { root.dispatchTouchEvent(it); it.recycle(); t += 16 }
-        send(MotionEvent.ACTION_DOWN, 1500f)
-        for (i in 1..10) send(MotionEvent.ACTION_MOVE, 1500f + dy * i / 10)
-        send(MotionEvent.ACTION_UP, 1500f + dy)
+        send(MotionEvent.ACTION_DOWN, from)
+        for (i in 1..10) send(MotionEvent.ACTION_MOVE, from + dy * i / 10)
+        send(MotionEvent.ACTION_UP, from + dy)
         shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500))
     }
 
@@ -210,6 +211,15 @@ class AppTest {
         assertFalse(a.isFinishing)
         swipe(a, -900f)
         assertTrue(a.isFinishing)
+    }
+
+    @Test @Config(qualifiers = "w320dp-h560dp-mdpi") fun `글이 넘쳐도 한 번 밀어서 닫힌다`() {
+        val a = showTip("seed-01")
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(a.findViewById<View>(R.id.scroll).canScrollVertically(1))
+        swipe(a, -a.findViewById<View>(R.id.root).height * 0.5f)
+        assertTrue("밀린 거리 ${(a.findViewById<View>(R.id.root) as SwipeLayout).getChildAt(0).translationY}, " +
+            "스크롤 남음 ${a.findViewById<View>(R.id.scroll).canScrollVertically(1)}", a.isFinishing)
     }
 
     // 첫 화면과 설정

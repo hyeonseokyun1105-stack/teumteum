@@ -14,7 +14,16 @@ class SwipeLayout(context: Context, attrs: AttributeSet?) : FrameLayout(context,
     private val config = ViewConfiguration.get(context)
     private var startX = 0f
     private var startY = 0f
-    private var tracker: VelocityTracker? = null
+    private val tracker = VelocityTracker.obtain()
+
+    /** 스크롤하던 손짓이 닫기로 이어져도 속도를 알 수 있게, 손이 닿는 순간부터 화면 기준으로 잰다. */
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) tracker.clear()
+        val screen = MotionEvent.obtain(e).apply { setLocation(e.rawX, e.rawY) }
+        tracker.addMovement(screen)
+        screen.recycle()
+        return super.dispatchTouchEvent(e)
+    }
 
     override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
@@ -34,13 +43,14 @@ class SwipeLayout(context: Context, attrs: AttributeSet?) : FrameLayout(context,
         return false
     }
 
+    /**
+     * 글을 스크롤하는 동안에도 손짓을 계속 지켜본다.
+     * 끝까지 스크롤한 뒤 계속 밀면 손을 떼지 않아도 카드가 닫힌다.
+     */
+    override fun requestDisallowInterceptTouchEvent(disallow: Boolean) = Unit
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val moving = getChildAt(0)
-        val track = tracker ?: VelocityTracker.obtain().also { tracker = it }
-        // 화면이 손가락을 따라 움직이므로 화면 기준 좌표로 속도를 잰다.
-        val screen = MotionEvent.obtain(e).apply { setLocation(e.rawX, e.rawY) }
-        track.addMovement(screen)
-        screen.recycle()
         when (e.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
                 val dy = (e.rawY - startY).coerceAtMost(0f)
@@ -48,11 +58,8 @@ class SwipeLayout(context: Context, attrs: AttributeSet?) : FrameLayout(context,
                 moving.alpha = 1f + dy / height
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                track.computeCurrentVelocity(1000)
-                val fast = track.yVelocity < -config.scaledMinimumFlingVelocity * 8
+                val fast = tracker.run { computeCurrentVelocity(1000); yVelocity } < -config.scaledMinimumFlingVelocity * 8
                 val far = moving.translationY < -height / 5f
-                tracker?.recycle()
-                tracker = null
                 if (e.actionMasked == MotionEvent.ACTION_UP && moving.translationY < 0 && (fast || far)) {
                     moving.animate().translationY(-height.toFloat()).alpha(0f).setDuration(140).withEndAction { onClose() }
                 } else {

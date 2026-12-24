@@ -22,6 +22,7 @@ jobs:
           echo "::notice title=앱 테스트::$( (grep -vE '^\s*$' log.txt | tail -c 1200; head -c 2200 fail.txt) | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
           exit $code
   phone:
+    permissions: { contents: write }
     # 가상 휴대폰에서 화면을 실제로 껐다 켜며 카드가 뜨는지 본다.
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -51,6 +52,12 @@ jobs:
           cat phone.log
           echo "::notice title=가상 휴대폰 ${{ matrix.api }}::$(tail -c 3500 phone.log | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
           test -f passed
+      - name: 화면 사진을 따로 떼어 둔 브랜치에 올리기
+        if: always()
+        run: |
+          cd shots && git init -q -b shots-${{ matrix.api }} && git add . 
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "화면 사진"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD
       - uses: actions/upload-artifact@v4
         if: always()
         with:

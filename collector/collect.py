@@ -238,6 +238,14 @@ def clean_key(text):
     return re.sub(r"^Bearer\s+", "", text.strip().strip("'\"")).strip()
 
 
+def describe_key(key):
+    """키 내용은 드러내지 않고, 잘못 붙여넣었을 때 보이는 특징만 알려 준다."""
+    signs = [name for name, bad in (("가려진 키(* 또는 ...)", "*" in key or "..." in key or "…" in key),
+                                    ("중간에 공백이나 줄바꿈", bool(re.search(r"\s", key))),
+                                    ("영문이 아닌 글자", not key.isascii())) if bad]
+    return f"키 길이 {len(key)}자, 이상한 점: {', '.join(signs) or '없음'}"
+
+
 def run(today=None, get=fetch, ask=ask_baze):
     today = today or date.today()
     key = clean_key(os.environ.get("BAZE_API_KEY", ""))
@@ -256,6 +264,7 @@ def run(today=None, get=fetch, ask=ask_baze):
         if not key:
             print("BAZE_API_KEY가 없어 여기서 멈춥니다. 저장된 팁은 그대로입니다.")
             return 1
+        print(describe_key(key))
         added = accept(ask(sources, [t["title"] for t in tips], key), sources, tips)
         tips = added + tips
         for source in sources:
