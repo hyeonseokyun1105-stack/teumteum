@@ -216,14 +216,14 @@ class AppTest {
         assertEquals(title, c.get().text(R.id.title))
     }
 
-    private fun swipe(a: CardActivity, dy: Float) {
+    private fun swipe(a: CardActivity, dy: Float, steps: Int = 10) {
         val root = a.findViewById<View>(R.id.root)
         val x = root.width / 2f
         val from = root.height * 0.6f
         var t = 0L
         fun send(action: Int, y: Float) = MotionEvent.obtain(0, t, action, x, y, 0).also { root.dispatchTouchEvent(it); it.recycle(); t += 16 }
         send(MotionEvent.ACTION_DOWN, from)
-        for (i in 1..10) send(MotionEvent.ACTION_MOVE, from + dy * i / 10)
+        for (i in 1..steps) send(MotionEvent.ACTION_MOVE, from + dy * i / steps)
         send(MotionEvent.ACTION_UP, from + dy)
         shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500))
     }
@@ -233,6 +233,12 @@ class AppTest {
         swipe(a, 600f)
         assertFalse(a.isFinishing)
         swipe(a, -900f)
+        assertTrue(a.isFinishing)
+    }
+
+    @Test fun `휴대폰이 느려서 움직임이 한 번만 전달돼도 닫힌다`() {
+        val a = card().get()
+        swipe(a, -900f, steps = 1)
         assertTrue(a.isFinishing)
     }
 
