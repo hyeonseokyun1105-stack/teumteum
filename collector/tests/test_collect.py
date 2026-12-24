@@ -107,6 +107,10 @@ class CollectTest(unittest.TestCase):
         self.assertEqual(0, self.run_with([GOOD]))
         self.assertEqual(0, self.asked)
 
+    def test_key_is_cleaned(self):
+        for text in ("abc", " abc\n", '"abc"', "BAZE_API_KEY=abc", "BAZE_API_KEY = 'abc'", "Bearer abc"):
+            self.assertEqual("abc", collect.clean_key(text))
+
     def test_old_news_expires_but_howto_stays(self):
         tips = [{"kind": "new", "date": "2026-09-01"}, {"kind": "howto", "date": "2026-01-01"}]
         self.assertEqual(["howto"], [t["kind"] for t in collect.tidy(tips, TODAY)])

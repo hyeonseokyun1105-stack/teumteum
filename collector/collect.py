@@ -232,9 +232,15 @@ def tidy(tips, today):
     return sorted(kept, key=lambda t: t["date"], reverse=True)[:MAX_TIPS]
 
 
+def clean_key(text):
+    """키를 'BAZE_API_KEY=값'이나 따옴표째로 등록했어도 값만 꺼낸다."""
+    text = re.sub(r"^\s*(export\s+)?BAZE_API_KEY\s*=", "", text)
+    return re.sub(r"^Bearer\s+", "", text.strip().strip("'\"")).strip()
+
+
 def run(today=None, get=fetch, ask=ask_baze):
     today = today or date.today()
-    key = os.environ.get("BAZE_API_KEY", "").strip()
+    key = clean_key(os.environ.get("BAZE_API_KEY", ""))
     state = load(STATE_FILE, {"seen": [], "docs": {}})
     data = load(TIPS_FILE, {"version": 1, "updatedAt": "", "tips": []})
     sources, errors = gather(state, today, get)
