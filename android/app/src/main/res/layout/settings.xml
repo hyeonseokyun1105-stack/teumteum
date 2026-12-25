@@ -18,8 +18,7 @@
             <TextView android:id="@+id/every60" style="@style/Choice" android:text="@string/every60" />
         </LinearLayout>
         <TextView style="@style/Heading" android:accessibilityHeading="true" android:text="@string/tools" />
-        <Switch android:id="@+id/claude" style="@style/Line" android:text="@string/claude" />
-        <Switch android:id="@+id/codex" style="@style/Line" android:text="@string/codex" />
+        <LinearLayout android:id="@+id/tool_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
         <TextView style="@style/Heading" android:accessibilityHeading="true" android:text="@string/permissions" />
         <LinearLayout android:id="@+id/overlay" style="@style/Line" android:orientation="horizontal">
             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/overlay" android:textColor="@color/ink" android:textSize="16sp" />

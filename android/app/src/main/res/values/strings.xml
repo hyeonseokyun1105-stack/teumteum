@@ -31,8 +31,7 @@
     <string name="every30">30분마다</string>
     <string name="every60">1시간마다</string>
     <string name="tools">표시할 도구</string>
-    <string name="claude">Claude Code</string>
-    <string name="codex">Codex</string>
+    <string name="one_tool">도구를 하나 이상 켜 두어야 합니다</string>
     <string name="permissions">권한</string>
     <string name="overlay">다른 앱 위에 표시</string>
     <string name="battery">배터리 제한 해제</string>

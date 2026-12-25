@@ -10,10 +10,8 @@ import java.time.LocalDate
 data class Tip(
     val id: String, val tool: String, val isNew: Boolean,
     val title: String, val body: String, val example: String,
-    val url: String, val date: String, val summary: String = "",
+    val url: String, val date: String, val summary: String = "", val toolName: String = tool,
 ) {
-    val toolName get() = if (tool == "claude") "Claude Code" else "Codex"
-
     /** 어느 공식 자료인지. 예: Claude Code 변경 기록 v2.1.354 */
     val sourceName: String get() = when {
         "/releases/tag/" in url -> "$toolName 변경 기록 " + url.substringAfterLast('/')
@@ -28,11 +26,13 @@ data class Tip(
     }
 }
 
-data class TipFile(val updatedAt: String, val tips: List<Tip>)
+/** [tools]는 도구의 짧은 이름과 화면에 보일 이름. 팁 파일이 정하므로 도구가 늘어도 앱은 그대로 쓴다. */
+data class TipFile(val updatedAt: String, val tips: List<Tip>, val tools: Map<String, String> = emptyMap())
 
 /** 팁 목록을 읽고 저장한다. 내려받은 파일이 없거나 깨졌으면 앱에 들어 있는 기본 팁을 쓴다. */
 object Tips {
-    private val HOSTS = setOf("code.claude.com", "github.com", "learn.chatgpt.com", "developers.openai.com")
+    /** 도구 이름이 없던 예전 팁 파일에 쓴다. */
+    private val OLD_NAMES = mapOf("claude" to "Claude Code", "codex" to "Codex")
     @Volatile private var cached: TipFile? = null
 
     private fun file(context: Context) = AtomicFile(File(context.filesDir, "tips.json"))
@@ -73,6 +73,7 @@ object Tips {
     fun parse(text: String): TipFile {
         val root = JSONObject(text)
         val array = root.getJSONArray("tips")
+        val names = root.optJSONObject("tools")?.let { o -> o.keys().asSequence().associateWith(o::getString) } ?: OLD_NAMES
         val tips = (0 until array.length()).mapNotNull { i ->
             runCatching {
                 val o = array.getJSONObject(i)
@@ -80,15 +81,17 @@ object Tips {
                     o.getString("id"), o.getString("tool"), o.getString("kind") == "new",
                     o.getString("title"), o.getString("body"), o.optString("try"),
                     o.getString("url"), o.getString("date"), o.optString("summary"),
+                    names.getValue(o.getString("tool")),
                 ).also {
+                    // 공식 출처인지는 수집기가 검사한다. 여기서는 안전한 웹 주소인지만 본다.
                     val uri = URI(it.url)
-                    require(uri.scheme == "https" && uri.host in HOSTS)
+                    require(uri.scheme == "https" && uri.host != null)
                     it.dateLabel
                 }
             }.getOrNull()
         }.distinctBy { it.id }
         require(tips.isNotEmpty()) { "팁이 없음" }
-        return TipFile(root.getString("updatedAt"), tips)
+        return TipFile(root.getString("updatedAt"), tips, names.filterKeys { id -> tips.any { it.tool == id } })
     }
 
     internal fun forget() { cached = null }

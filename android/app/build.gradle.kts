@@ -11,8 +11,8 @@ android {
         applicationId = "app.teumteum"
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.1.1"
+        versionCode = 9
+        versionName = "1.2.0"
         buildConfigField("String", "TIPS_URL",
             "\"https://raw.githubusercontent.com/hyeonseokyun1105-stack/teumteum/main/data/tips.json\"")
     }

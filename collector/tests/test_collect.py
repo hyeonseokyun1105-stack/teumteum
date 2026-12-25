@@ -33,7 +33,14 @@ DOC = "Ask Claude to interview you before building something new. " * 5
 
 
 def fake_get(url):
-    return RELEASES if "api.github.com" in url else RSS if url.endswith("rss.xml") else DOC
+    """Claude Code와 Codex에만 새 소식이 있는 날."""
+    if "api.github.com" in url:
+        return RELEASES if "anthropics" in url else "[]"
+    return RSS if url.endswith("rss.xml") else "# Gemini CLI release notes" if "changelogs" in url else DOC
+
+
+def release(tag, day, body, **more):
+    return {"tag_name": tag, "html_url": f"https://github.com/a/b/releases/tag/{tag}", "published_at": day + "T01:00:00Z", "body": body, **more}
 
 
 GOOD = {"source": 1, "title": "시작할 때 인사하는 명령", "body": "대화를 열 때 /hello를 입력하면 인사합니다.",
@@ -66,6 +73,38 @@ class CollectTest(unittest.TestCase):
         self.assertNotIn("Bedrock", sources[0]["text"])
         self.assertIn("table & edit", sources[1]["text"])
         self.assertNotIn("secret", sources[1]["text"])
+
+    def test_other_harness_feeds(self):
+        opencode = json.dumps([release("v2", "2026-12-22", "### Highlights\n\n- **Export**: Save a session as Markdown. ([#1](https://x/1), [#2](https://x/2))\n\n### Core\n- Add internals"),
+                               release("cli-rs", "2026-12-23", "### Highlights\n- Preview only", prerelease=True)])
+        found = list(collect.opencode_releases(opencode))
+        self.assertEqual([("oc-v2", "- **Export**: Save a session as Markdown.")], [(i["key"], i["text"]) for i in found])
+        copilot = json.dumps([release("v1", "2026-12-22", "2026-12-22\n\n- Save folder access with `/add-dir`.\n- Fix a crash\n- Let organizations choose")])
+        self.assertEqual(["- Save folder access with `/add-dir`."], [i["text"] for i in collect.copilot_releases(copilot)])
+        gemini = ("# Notes\n\n## Announcements: v0.9.0 - 2026-12-15\n\n- **Plan:** Start with\n  a plan\n  ([#1](https://x/1) by\n  @someone,\n  [#2](https://x/2) by\n  @other-one).\n"
+                  "\n## Announcements: v0.8.0 - 2026-12-08\n\n- **Old:** thing\n")
+        found = list(collect.gemini_changelog(gemini))
+        self.assertEqual(["gm-v0.9.0", "gm-v0.8.0"], [i["key"] for i in found])
+        self.assertEqual("- **Plan:** Start with\n  a plan.", found[0]["text"])
+
+    def test_busy_tool_does_not_crowd_out_others(self):
+        def get(url):
+            if "anthropics" in url:
+                return json.dumps([release(f"v{n}", "2026-12-23", f"- Added feature number {n}") for n in range(9)])
+            if "copilot-cli" in url and "api.github.com" in url:
+                return json.dumps([release("v1", "2026-12-10", "- Save folder access")])
+            return fake_get(url)
+        keys = [s["key"] for s in collect.gather({"seen": [], "docs": {}}, TODAY, get)[0]]
+        self.assertEqual(collect.MAX_SOURCES, len(keys))
+        self.assertTrue({"cx-x1", "cp-v1", "doc"} <= set(keys))
+
+    def test_doc_addresses_and_front_matter(self):
+        self.assertEqual("https://opencode.ai/docs/agents.md", collect.raw_address("https://opencode.ai/docs/agents/"))
+        self.assertTrue(collect.raw_address("https://geminicli.com/docs/cli/rewind/").endswith("/main/docs/cli/rewind.md"))
+        self.assertIn("pathname=/en/copilot/x", collect.raw_address(collect.CP + "x"))
+        text = "# Title\nfirst\n```\n# comment\n```"
+        self.assertEqual(text, collect.read_doc("https://opencode.ai/docs/agents/", lambda url: text))
+        self.assertEqual("\n# Title", collect.read_doc("https://opencode.ai/docs/agents/", lambda url: "> note\n# Title"))
 
     def test_good_tip_saved_and_not_repeated(self):
         self.assertEqual(0, self.run_with([GOOD]))

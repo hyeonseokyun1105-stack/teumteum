@@ -106,7 +106,7 @@ class AppTest {
 
     @Test fun `공식 주소가 아닌 팁은 버린다`() {
         val good = """{"id":"a","tool":"claude","kind":"new","title":"t","body":"b","url":"https://github.com/x","date":"2026-12-01"}"""
-        val file = """{"updatedAt":"x","tips":[$good,${good.replace("github.com", "evil.com").replace("\"a\"", "\"b\"")},{"id":1}]}"""
+        val file = """{"updatedAt":"x","tips":[$good,${good.replace("https://", "http://").replace("\"a\"", "\"b\"")},{"id":1}]}"""
         assertEquals(listOf("a"), Tips.parse(file).tips.map { it.id })
         assertThrows(Exception::class.java) { Tips.parse("""{"updatedAt":"x","tips":[]}""") }
     }
@@ -397,16 +397,25 @@ class AppTest {
         shot(a, "main_light")
     }
 
-    @Test fun `도구를 둘 다 끌 수는 없다`() {
+    @Test fun `팁 파일에 있는 도구마다 스위치가 생기고 모두 끌 수는 없다`() {
         val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
-        a.findViewById<View>(R.id.claude).performClick()
+        val box = a.findViewById<android.view.ViewGroup>(R.id.tool_box)
+        val rows = (0 until box.childCount).map { box.getChildAt(it) as android.widget.CompoundButton }
+        assertEquals(listOf("Claude Code", "Codex", "OpenCode", "Gemini CLI", "Copilot CLI"), rows.map { it.text.toString() })
+        shot(a, "settings_light")
+        rows.forEach { it.performClick() }
+        assertEquals(listOf(false, false, false, false, true), rows.map { it.isChecked })
+        assertTrue(prefs.toolOn("copilot"))
         assertFalse(prefs.toolOn("claude"))
-        a.findViewById<View>(R.id.codex).performClick()
-        assertTrue(prefs.toolOn("claude"))
-        assertFalse(prefs.toolOn("codex"))
         a.findViewById<View>(R.id.every30).performClick()
         assertEquals(30, prefs.intervalMinutes)
-        shot(a, "settings_light")
+    }
+
+    @Test fun `도구 이름은 팁 파일에서 오고 예전 파일도 읽힌다`() {
+        fun file(tool: String, names: String) = Tips.parse("""{"updatedAt":"x",$names"tips":[{"id":"a","tool":"$tool","kind":"new","title":"t","body":"b","url":"https://example.com/releases/tag/v1","date":"2026-12-24"}]}""")
+        assertEquals("새 도구 변경 기록 v1", file("later", """"tools":{"later":"새 도구","unused":"안 씀"},""").tips[0].sourceName)
+        assertEquals(mapOf("later" to "새 도구"), file("later", """"tools":{"later":"새 도구","unused":"안 씀"},""").tools)
+        assertEquals("Codex", file("codex", "").tips[0].toolName)
     }
 
     // 화면 그림
@@ -415,6 +424,7 @@ class AppTest {
         return Robolectric.buildActivity(CardActivity::class.java).create(b).start().resume().visible().get()
     }
 
+    @Test fun shotCardHarness() = shot(showTip(Tips.load(app).tips.first { it.tool == "opencode" && !it.isNew }.id), "card_opencode")
     @Test fun shotCard() = shot(showTip("seed-01"), "card_light")
     @Test fun shotCardPlain() = shot(showTip("seed-38"), "card_plain")
     @Test @Config(qualifiers = "w360dp-h780dp-420dpi") fun shotCardGalaxy() = shot(showTip("seed-20"), "card_360")

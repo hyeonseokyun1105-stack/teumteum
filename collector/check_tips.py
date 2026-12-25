@@ -2,7 +2,7 @@
 import json
 import sys
 
-from collect import CX, codex_changelog, fetch
+from collect import CX, FEEDS, codex_changelog, fetch, read_doc
 from common import TIPS_FILE, check_tip, is_duplicate, load
 
 REL = "https://github.com/anthropics/claude-code/releases/tag/"
@@ -12,20 +12,22 @@ LOG = "https://developers.openai.com/codex/changelog/"
 def original(url, cache):
     """팁의 주소에 해당하는 원문. 같은 문서는 한 번만 내려받는다."""
     page = url.split("#")[0]
+    if "/releases/tag/" in url and not url.startswith(REL):
+        if "feeds" not in cache:
+            cache["feeds"] = {i["url"]: i["text"] for address, parse in FEEDS[2:] for i in parse(fetch(address))}
+        return cache["feeds"].get(url, "")
     if page.startswith(REL):
         page = "https://api.github.com/repos/anthropics/claude-code/releases?per_page=100"
     elif page == LOG:
         page = CX + "changelog/rss.xml"
-    else:
-        page += ".md"
+    elif page not in cache:
+        cache[page] = read_doc(page)
     if page not in cache:
         text = fetch(page)
         if "api.github.com" in page:
             cache[page] = {r["html_url"]: r["body"] for r in json.loads(text)}
-        elif page.endswith("rss.xml"):
-            cache[page] = {i["url"]: i["text"] for i in codex_changelog(text)}
         else:
-            cache[page] = text
+            cache[page] = {i["url"]: i["text"] for i in codex_changelog(text)}
     found = cache[page]
     return found if isinstance(found, str) else found.get(url, "")
 

@@ -4,8 +4,10 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.CompoundButton
 import android.widget.TextView
+import android.widget.Toast
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.concurrent.thread
@@ -34,8 +36,6 @@ class SettingsActivity : Activity() {
             prefs.intervalMinutes = minutes
             draw()
         }
-        tool(R.id.claude, "claude", R.id.codex)
-        tool(R.id.codex, "codex", R.id.claude)
         findViewById<View>(R.id.overlay).setOnClickListener { askOverlay() }
         findViewById<View>(R.id.battery).setOnClickListener { askBattery() }
         findViewById<View>(R.id.preview).setOnClickListener { startActivity(CardActivity.intent(this)) }
@@ -48,13 +48,25 @@ class SettingsActivity : Activity() {
         draw()
     }
 
-    /** 둘 다 끄면 보여 줄 팁이 없으므로 마지막 하나는 끄지 못하게 한다. */
-    private fun tool(id: Int, name: String, otherId: Int) = findViewById<CompoundButton>(id).run {
-        isChecked = prefs.toolOn(name)
-        setOnCheckedChangeListener { _, on ->
-            prefs.setTool(name, on)
-            val other = this@SettingsActivity.findViewById<CompoundButton>(otherId)
-            if (!on && !other.isChecked) other.isChecked = true
+    /** 팁 파일에 있는 도구마다 스위치를 하나씩 놓는다. 모두 끄면 보여 줄 팁이 없으므로 마지막 하나는 끄지 못하게 한다. */
+    private fun drawTools(tools: Map<String, String>) {
+        val box = findViewById<ViewGroup>(R.id.tool_box)
+        if (box.childCount == tools.size && tools.keys.all { box.findViewWithTag<View>(it) != null }) return
+        box.removeAllViews()
+        for ((id, name) in tools) {
+            val row = layoutInflater.inflate(R.layout.tool, box, false) as CompoundButton
+            row.tag = id
+            row.text = name
+            row.isChecked = prefs.toolOn(id)
+            row.setOnCheckedChangeListener { _, on ->
+                prefs.setTool(id, on)
+                if (tools.keys.none(prefs::toolOn)) {
+                    prefs.setTool(id, true) // 누르는 도중 되돌린 스위치는 신호를 다시 보내지 않으므로 직접 저장한다
+                    row.isChecked = true
+                    Toast.makeText(this, R.string.one_tool, Toast.LENGTH_SHORT).show()
+                }
+            }
+            box.addView(row)
         }
     }
 
@@ -82,6 +94,7 @@ class SettingsActivity : Activity() {
         state(R.id.overlay_status, ScreenService.canShow(this))
         state(R.id.battery_status, batteryFree())
         val file = Tips.load(this)
+        drawTools(file.tools)
         val day = runCatching { Instant.parse(file.updatedAt).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
         findViewById<TextView>(R.id.sync_status).text =
             if (day == null) "" else getString(R.string.sync_date, day.monthValue, day.dayOfMonth, file.tips.size)

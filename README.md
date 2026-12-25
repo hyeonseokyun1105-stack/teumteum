@@ -1,7 +1,7 @@
 # 틈틈이
 
 휴대폰을 켤 때마다 AI 코딩 팁을 하나씩 보여 주는 안드로이드 앱입니다.
-Claude Code와 Codex의 공식 문서와 변경 기록만 모으고, 모든 팁에 원문 링크를 붙입니다.
+Claude Code, Codex, OpenCode, Gemini CLI, GitHub Copilot CLI의 공식 문서와 변경 기록만 모으고, 모든 팁에 원문 링크를 붙입니다.
 
 | 폴더 | 하는 일 |
 |---|---|

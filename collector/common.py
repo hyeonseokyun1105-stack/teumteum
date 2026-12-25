@@ -9,11 +9,13 @@ ROOT = Path(__file__).resolve().parent.parent
 TIPS_FILE = ROOT / "data" / "tips.json"
 STATE_FILE = ROOT / "collector" / "state.json"
 
-# 공식 출처만 허용한다. 앱(Tip.kt)에도 같은 목록이 있다.
+# 공식 출처만 허용한다.
 ALLOWED_HOSTS = {
     "code.claude.com", "github.com", "learn.chatgpt.com", "developers.openai.com",
+    "opencode.ai", "geminicli.com", "docs.github.com",
 }
-TOOLS = {"claude", "codex"}
+# 앱은 이 이름을 팁 파일에서 받아 화면과 설정에 쓴다. 도구를 더해도 앱을 다시 설치하지 않아도 된다.
+TOOLS = {"claude": "Claude Code", "codex": "Codex", "opencode": "OpenCode", "gemini": "Gemini CLI", "copilot": "Copilot CLI"}
 KINDS = {"howto", "new"}
 LIMITS = {"title": 26, "body": 130, "summary": 150, "try": 90}
 

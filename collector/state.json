@@ -7,7 +7,10 @@
   "cx-github-release-487135826",
   "cc-v2.1.349",
   "cc-v2.1.348",
-  "cx-github-release-483942721"
+  "cx-github-release-483942721",
+  "oc-v2.6.7",
+  "oc-v2.6.5",
+  "cp-v1.0.129"
  ],
  "docs": {
   "https://code.claude.com/docs/en/best-practices": {
@@ -19,6 +22,61 @@
    "hash": "8f5007824d785653",
    "next": 6000,
    "used": "2026-12-25"
+  },
+  "https://opencode.ai/docs/": {
+   "hash": "1c0b0171f49471bd",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://opencode.ai/docs/agents/": {
+   "hash": "51512ce6c27cf3af",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://opencode.ai/docs/permissions/": {
+   "hash": "156345df50e55c62",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://opencode.ai/docs/commands/": {
+   "hash": "c9dac1dda111fdba",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://geminicli.com/docs/": {
+   "hash": "a99fc6bf1c1ba19c",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://geminicli.com/docs/resources/quota-and-pricing/": {
+   "hash": "b843e3c26e76f53e",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://geminicli.com/docs/cli/checkpointing/": {
+   "hash": "cb4261f5390134e5",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://geminicli.com/docs/cli/plan-mode/": {
+   "hash": "373ead37591eff0f",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://geminicli.com/docs/cli/gemini-md/": {
+   "hash": "d00eeaef22453de4",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli": {
+   "hash": "12ed526ccd02d55f",
+   "next": 6000,
+   "used": "2026-12-26"
+  },
+  "https://docs.github.com/en/copilot/how-tos/copilot-cli/cli-best-practices": {
+   "hash": "0060316959c80be0",
+   "next": 6000,
+   "used": "2026-12-26"
   }
  }
 }

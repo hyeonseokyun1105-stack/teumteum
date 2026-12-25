@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 설정의 도구 스위치 한 줄. 화면을 다시 만들 때 서로 상태가 섞이지 않게 저장은 앱 설정에만 한다. -->
+<Switch xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Line" android:saveEnabled="false" />

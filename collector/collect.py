@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-from common import STATE_FILE, TIPS_FILE, check_tip, is_duplicate, load, public, save
+from common import STATE_FILE, TIPS_FILE, TOOLS, check_tip, is_duplicate, load, public, save
 
 BAZE_URL = os.environ.get("BAZE_BASE_URL") or "https://api.baze.co/v1/gateway"
 BAZE_MODEL = os.environ.get("BAZE_MODEL") or "claude-haiku-5-5"
@@ -24,13 +24,22 @@ BAZE_MODEL = os.environ.get("BAZE_MODEL") or "claude-haiku-5-5"
 NEW_DAYS = 21        # 이보다 오래된 소식은 새로 넣지 않는다
 KEEP_NEW_DAYS = 60   # 새 기능 소식을 앱에 남겨 두는 기간
 MAX_TIPS = 150
-MAX_SOURCES = 5      # 한 번에 읽히는 자료 수
+MAX_SOURCES = 6      # 한 번에 읽히는 자료 수
 MAX_CHARS = 6000     # 자료 하나에서 쓰는 글자 수
 DOC_REST_DAYS = 14   # 같은 문서를 다시 쓰기까지 쉬는 기간
 
 CC = "https://code.claude.com/docs/en/"
 CX = "https://learn.chatgpt.com/docs/"
+OC = "https://opencode.ai/docs/"
+GM = "https://geminicli.com/docs/"
+GM_RAW = "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/"
+CP = "https://docs.github.com/en/copilot/"
 DOCS = [
+    ("opencode", OC), ("gemini", GM), ("copilot", CP + "concepts/agents/about-copilot-cli"),
+    ("opencode", OC + "agents/"), ("gemini", GM + "resources/quota-and-pricing/"), ("copilot", CP + "how-tos/copilot-cli/cli-best-practices"),
+    ("opencode", OC + "permissions/"), ("gemini", GM + "cli/checkpointing/"), ("opencode", OC + "commands/"), ("gemini", GM + "cli/plan-mode/"),
+    ("opencode", OC + "instructions/"), ("gemini", GM + "cli/gemini-md/"), ("opencode", OC + "snapshots/"), ("gemini", GM + "cli/rewind/"),
+    ("opencode", OC + "skills/"), ("gemini", GM + "cli/session-management/"), ("opencode", OC + "models/"), ("gemini", GM + "cli/custom-commands/"),
     ("claude", CC + "best-practices"), ("codex", CX + "prompting"),
     ("claude", CC + "common-workflows"), ("codex", CX + "agent-configuration/agents-md"),
     ("claude", CC + "memory"), ("codex", CX + "long-running-work"),
@@ -61,6 +70,23 @@ def fetch(url, tries=3):
             if attempt == tries - 1:
                 raise
             time.sleep(2 ** attempt)
+
+
+def raw_address(url):
+    """사람이 보는 문서 주소를 글자만 담긴 원문 주소로 바꾼다."""
+    if url.startswith(GM):
+        return GM_RAW + (url[len(GM):].strip("/") or "index") + ".md"
+    if url.startswith(CP):
+        return "https://docs.github.com/api/article/body?pathname=" + url[len("https://docs.github.com"):]
+    if url == OC:
+        return OC + "index.md"
+    return url.rstrip("/") + ".md"
+
+
+def read_doc(url, get=fetch):
+    text = re.sub(r"<svg.*?</svg>", "", get(raw_address(url)), flags=re.S)
+    # 제목 앞에 안내문이 있으면 뺀다.
+    return text if text.startswith("# ") else text[max(text.find("\n# "), 0):]
 
 
 def claude_releases(text):
@@ -107,9 +133,49 @@ def codex_changelog(text):
                "text": f"{title}\n{body.strip()}"}
 
 
+def unlink(text):
+    """변경 기록에 붙은 작성자와 요청 번호 링크를 뺀다."""
+    text = re.sub(r"\s*\(\s*\[#\d+\].*?\)\s*(?:by\s+@[\w-]+)?(?:,\s*\[#\d+\]\(.*?\)\s*(?:by\s+@[\w-]+)?)*\s*\)", "", text, flags=re.S)
+    return re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+
+
+def opencode_releases(text):
+    for release in json.loads(text):
+        body = release.get("body") or ""
+        if release.get("draft") or release.get("prerelease") or "### Highlights" not in body:
+            continue
+        lines = [line.strip() for line in unlink(body.split("### Highlights")[1].split("\n### ")[0]).splitlines()
+                 if line.strip() and not SKIP_LINE.search(line)]
+        if lines:
+            yield {"key": "oc-" + release["tag_name"], "tool": "opencode", "kind": "new",
+                   "url": release["html_url"], "date": release["published_at"][:10], "text": "\n".join(lines)}
+
+
+def copilot_releases(text):
+    for release in json.loads(text):
+        if release.get("draft") or release.get("prerelease"):
+            continue
+        lines = [line.strip() for line in (release.get("body") or "").splitlines()
+                 if re.match(r"\s*- (?!Fix|Prevent|Avoid|Preserve|Keep)", line) and not SKIP_LINE.search(line)]
+        if lines:
+            yield {"key": "cp-" + release["tag_name"], "tool": "copilot", "kind": "new",
+                   "url": release["html_url"], "date": release["published_at"][:10], "text": "\n".join(lines)}
+
+
+def gemini_changelog(text):
+    for version, day, body in re.findall(r"^## Announcements: (v[\d.]+) - (\d{4}-\d{2}-\d{2})\n(.*?)(?=^## |\Z)", text, re.S | re.M):
+        points = [p for p in re.split(r"\n(?=- )", unlink(body).strip()) if not SKIP_LINE.search(p)]
+        if any(points):
+            yield {"key": "gm-" + version, "tool": "gemini", "kind": "new", "date": day, "text": "\n".join(points),
+                   "url": "https://github.com/google-gemini/gemini-cli/releases/tag/" + version}
+
+
 FEEDS = [
     ("https://api.github.com/repos/anthropics/claude-code/releases?per_page=30", claude_releases),
     (CX + "changelog/rss.xml", codex_changelog),
+    ("https://api.github.com/repos/anomalyco/opencode/releases?per_page=30", opencode_releases),
+    (GM_RAW + "changelogs/index.md", gemini_changelog),
+    ("https://api.github.com/repos/github/copilot-cli/releases?per_page=60", copilot_releases),
 ]
 
 
@@ -124,8 +190,11 @@ def gather(state, today, get=fetch):
             errors.append(f"{url}: {error}")
             continue
         fresh = [i for i in items if i["key"] not in state["seen"] and oldest <= i["date"] <= (today + timedelta(days=1)).isoformat()]
-        found += sorted(fresh, key=lambda i: i["date"], reverse=True)[:MAX_SOURCES - 2]
-    found = sorted(found, key=lambda i: i["date"], reverse=True)[:MAX_SOURCES - 1]
+        found += enumerate(sorted(fresh, key=lambda i: i["date"], reverse=True))
+    # 소식이 잦은 도구가 자리를 다 차지하지 않게, 도구마다 가장 새로운 것부터 하나씩 돌아가며 고른다.
+    found.sort(key=lambda pair: pair[1]["date"], reverse=True)
+    found.sort(key=lambda pair: pair[0])
+    found = [item for _, item in found[:MAX_SOURCES - 1]]
 
     rested = (today - timedelta(days=DOC_REST_DAYS)).isoformat()
     waiting = sorted((state["docs"].get(url, {}).get("used", ""), index) for index, (_, url) in enumerate(DOCS))
@@ -134,11 +203,10 @@ def gather(state, today, get=fetch):
         if used > rested:
             break
         try:
-            text = get(url + ".md")
+            text = read_doc(url, get)
         except Exception as error:
             errors.append(f"{url}: {error}")
             continue
-        text = text[max(text.find("\n# "), 0):]  # 앞머리의 안내문은 뺀다
         old = state["docs"].get(url, {})
         digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         start = old.get("next", 0) if old.get("hash") == digest else 0
@@ -157,6 +225,7 @@ PROMPT = """너는 AI로 앱을 만드는 한국 고등학생에게 매일 짧�
 고르는 기준
 - 자료 하나에서 많아야 2개. 쓸 만한 게 없으면 만들지 않는다.
 - 회사 관리자용 기능, 특정 클라우드 설정, 사소한 버그 수정은 버린다.
+- 도구를 소개하는 자료라면 무엇을 하는 도구이고 어떤 점이 다른지 알려 주는 팁도 좋다.
 - 자료에 적힌 사실만 쓴다. 짐작이나 과장을 보태지 않는다. 운영체제나 요금제 제한이 있으면 본문에 밝힌다.
 - 이미 있는 팁과 겹치면 버린다. 제목이 달라도 알려 주는 행동이나 기능이 같으면 겹치는 것이다.
 
@@ -280,7 +349,9 @@ def run(today=None, get=fetch, ask=ask_baze):
             return 1
         print(describe_key(key))
         try:
-            drafts = ask(sources, [f"{t['title']}: {t['body']}" for t in tips], key)
+            # 같은 도구의 팁만 보내 크레딧을 아낀다.
+            tools = {s["tool"] for s in sources}
+            drafts = ask(sources, [f"{t['title']}: {t['body']}" for t in tips if t["tool"] in tools], key)
         except KeyRejected as error:
             # 키를 고칠 때까지 매일 실패 메일이 오지 않게, 경고만 남기고 끝낸다. 자료는 다음에 다시 읽는다.
             print(f"::warning title=BAZE 키 거절::{error}")
@@ -294,9 +365,9 @@ def run(today=None, get=fetch, ask=ask_baze):
                 state["seen"].append(source["key"])
     state["seen"] = state["seen"][-500:]
     tips = tidy(tips, today)
-    if tips != data["tips"]:
+    if tips and (tips != data["tips"] or data.get("tools") != TOOLS):
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        save(TIPS_FILE, {"version": 1, "updatedAt": now, "tips": tips})
+        save(TIPS_FILE, {"version": 1, "updatedAt": now, "tools": TOOLS, "tips": tips})
     save(STATE_FILE, state)
     print(f"현재 팁 {len(tips)}개")
     return 0
