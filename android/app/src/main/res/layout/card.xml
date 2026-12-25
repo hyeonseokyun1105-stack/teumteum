@@ -14,8 +14,7 @@
         <TextClock android:id="@+id/clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:format12Hour="h:mm" android:format24Hour="H:mm" android:includeFontPadding="false"
             android:fontFamily="sans-serif-light" android:textColor="@color/ink" android:textSize="44dp" />
-        <TextClock style="@style/Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"
-            android:format12Hour="M월 d일 EEEE" android:format24Hour="M월 d일 EEEE" />
+        <TextView android:id="@+id/date" style="@style/Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" />
 
         <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:layout_marginTop="16dp" android:fillViewport="true" android:overScrollMode="never" android:scrollbars="none">

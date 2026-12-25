@@ -23,7 +23,7 @@
     <string name="allow">권한 켜기</string>
     <string name="back">뒤로</string>
     <string name="enabled">화면을 켤 때 팁 보기</string>
-    <string name="enabled_note">통화 중에는 나오지 않아요</string>
+    <string name="enabled_note">통화 중이거나 알람이 울릴 때는 나오지 않아요</string>
     <string name="interval">얼마나 자주</string>
     <string name="every0">매번</string>
     <string name="every10">10분마다</string>

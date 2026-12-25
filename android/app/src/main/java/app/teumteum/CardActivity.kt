@@ -14,6 +14,9 @@ import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import java.lang.ref.WeakReference
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** 화면을 켜면 나오는 팁 카드. 위로 밀거나 아래 글자를 누르면 닫힌다. */
 class CardActivity : Activity() {
@@ -56,6 +59,8 @@ class CardActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        // 휴대폰 언어가 영어여도 요일을 한글로 보여 준다.
+        findViewById<TextView>(R.id.date).text = SimpleDateFormat("M월 d일 EEEE", Locale.KOREAN).format(Date())
         getSystemService(AudioManager::class.java).registerAudioPlaybackCallback(playback, null)
         // 꺼진 화면에 미리 준비해 둔 사이 전화가 왔다면 방해하지 않고 사라진다.
         if (ScreenService.busy(this)) close()
