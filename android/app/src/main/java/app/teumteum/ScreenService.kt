@@ -10,15 +10,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.hardware.display.DisplayManager
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import android.view.Display
 
 /**
  * 화면이 꺼지고 켜지는 순간을 듣는다. 안드로이드는 이 신호를 실행 중인 앱에만 주기 때문에
@@ -36,16 +39,41 @@ class ScreenService : Service() {
         if (!CardActivity.isAlive && !justClosed) showCard(context)
     }
 
+    private var awake = true
+    private var wokeAt = 0L
+
+    /**
+     * 화면이 정말 켜졌는지 꺼졌는지 보고, 바뀌었을 때만 움직인다.
+     * 같은 변화를 두 신호가 알려 줘도 한 번만 처리하고, 뒤늦게 온 "꺼짐" 신호가 쓰는 도중에 카드를 띄우지도 않는다.
+     */
+    private fun sync() {
+        val now = getSystemService(PowerManager::class.java).isInteractive
+        if (now == awake) return
+        awake = now
+        // 매번 띄울 때는 화면이 꺼진 사이 미리 준비해 둔다. 켜는 순간 기다림 없이 보인다.
+        if (now) woke() else if (Prefs(this).intervalMinutes == 0) showCard(this)
+    }
+
+    private fun woke() {
+        wokeAt = SystemClock.elapsedRealtime()
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({ ensureCard(this) }, 300)
+    }
+
+    /** 화면 상태를 곧바로 알려 준다. 아래 방송 신호와 달리 다른 앱이 바빠도 밀리지 않는다. */
+    private val display = object : DisplayManager.DisplayListener {
+        override fun onDisplayChanged(id: Int) { if (id == Display.DEFAULT_DISPLAY) sync() }
+        override fun onDisplayAdded(id: Int) = Unit
+        override fun onDisplayRemoved(id: Int) = Unit
+    }
+
+    /** 방송 신호는 수십 곳에 차례로 전달되어 몇 초씩 늦을 때가 있으므로 예비로만 쓴다. */
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            when (intent.action) {
-                // 매번 띄울 때는 화면이 꺼진 사이 미리 준비해 둔다. 켜는 순간 기다림 없이 보인다.
-                Intent.ACTION_SCREEN_OFF -> if (Prefs(context).intervalMinutes == 0) showCard(context)
-                Intent.ACTION_SCREEN_ON -> {
-                    handler.removeCallbacksAndMessages(null)
-                    handler.postDelayed({ ensureCard(context) }, 300)
-                }
-            }
+            sync()
+            // 꺼졌다 켜진 것을 통째로 놓쳤다면 여기서 챙긴다. 방금 처리한 켜짐이 늦게 온 것이면 넘어간다.
+            val missed = SystemClock.elapsedRealtime() - wokeAt > 15_000
+            if (intent.action == Intent.ACTION_SCREEN_ON && awake && missed) woke()
         }
     }
 
@@ -65,7 +93,9 @@ class ScreenService : Service() {
         } else {
             startForeground(1, notification)
         }
-        // 이 신호는 수십 곳에 한 줄로 차례차례 전달된다. 뒤에 서면 앞의 앱이 바쁠 때 카드가 몇 초씩 늦으므로 앞에서 받는다.
+        awake = getSystemService(PowerManager::class.java).isInteractive
+        wokeAt = SystemClock.elapsedRealtime()
+        getSystemService(DisplayManager::class.java).registerDisplayListener(display, handler)
         registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
             addAction(Intent.ACTION_SCREEN_ON)
             priority = IntentFilter.SYSTEM_HIGH_PRIORITY - 1
@@ -76,6 +106,7 @@ class ScreenService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        getSystemService(DisplayManager::class.java).unregisterDisplayListener(display)
         unregisterReceiver(receiver)
         super.onDestroy()
     }

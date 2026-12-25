@@ -149,7 +149,20 @@ class AppTest {
 
     // 화면이 꺼지고 켜질 때
     private fun started() = shadowOf(app).run { var last: Intent? = null; while (true) last = nextStartedActivity ?: break; last }
+    /** 화면을 실제로 끄거나 켠 다음 신호를 보낸다. 켜기는 꺼져 있던 화면에서 시작한다. */
     private fun send(action: String) {
+        val on = action == Intent.ACTION_SCREEN_ON
+        if (on && awake()) screen(false)
+        screen(on)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
+    }
+
+    private fun awake() = app.getSystemService(PowerManager::class.java).isInteractive
+    private fun screen(on: Boolean) {
+        shadowOf(app.getSystemService(PowerManager::class.java)).turnScreenOn(on)
+        late(if (on) Intent.ACTION_SCREEN_ON else Intent.ACTION_SCREEN_OFF)
+    }
+    private fun late(action: String) {
         app.sendBroadcast(Intent(action))
         shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
     }
@@ -181,9 +194,32 @@ class AppTest {
         assertNull(started())
     }
 
+    @Test fun `화면 상태만 바뀌어도 카드를 준비하고 뒤늦은 신호에는 다시 띄우지 않는다`() {
+        Robolectric.buildService(ScreenService::class.java).create()
+        val power = shadowOf(app.getSystemService(PowerManager::class.java))
+        val main = shadowOf(android.os.Looper.getMainLooper())
+        fun changed() { // 방송 없이 화면이 바뀌었다는 알림만 보낸다
+            val id = android.view.Display.DEFAULT_DISPLAY
+            org.robolectric.shadows.ShadowDisplayManager.changeDisplay(id, if (awake()) "w412dp-h915dp" else "w412dp-h914dp")
+            main.idleFor(java.time.Duration.ofMillis(400))
+        }
+        power.turnScreenOn(false); changed()
+        assertNotNull(started())
+        power.turnScreenOn(true); changed()
+        started()
+        // 늦게 도착한 꺼짐, 켜짐
+        late(Intent.ACTION_SCREEN_OFF); late(Intent.ACTION_SCREEN_ON)
+        assertNull(started())
+        // 바뀐 것을 통째로 놓쳤어도 켜짐 신호가 오면 띄운다
+        main.idleFor(java.time.Duration.ofSeconds(20))
+        late(Intent.ACTION_SCREEN_ON)
+        assertNotNull(started())
+    }
+
     @Test fun `준비된 카드가 다른 화면에 덮여 있으면 끼어들지 않는다`() {
         Robolectric.buildService(ScreenService::class.java).create()
         val c = Robolectric.buildActivity(CardActivity::class.java).create()
+        screen(false)
         started()
         send(Intent.ACTION_SCREEN_ON)
         assertNull(started())
@@ -242,6 +278,7 @@ class AppTest {
         assertFalse(CardActivity.isAlive)
         // 방금 닫았으면 뒤늦게 온 켜짐 신호가 카드를 다시 부르지 않는다
         Robolectric.buildService(ScreenService::class.java).create()
+        screen(false)
         started()
         send(Intent.ACTION_SCREEN_ON)
         assertNull(started())
