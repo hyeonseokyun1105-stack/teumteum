@@ -10,7 +10,11 @@ shot() { adb exec-out screencap -p > "shots/$1.png"; }
 check() { # 이름, 있어야 하는지(yes/no)
   sleep 2; local now; now=$(top)
   if { [[ $now == *CardActivity* ]] && [[ $2 == yes ]]; } || { [[ $now != *CardActivity* ]] && [[ $2 == no ]]; }; then echo "통과  $1"
-  else echo "실패  $1 : $now"; FAIL=1; fi
+  else
+    echo "실패  $1 : $now"; FAIL=1
+    # 원인을 알 수 있게 직전 10초 남짓의 화면 전환 기록을 남긴다
+    adb logcat -d -b events -v time | grep -E 'teumteum|screen_toggled|power_screen_state|wm_set_resumed|wm_task_moved' | tail -25 | cut -c7-190
+  fi
   shot "$1"
 }
 off() { adb shell input keyevent KEYCODE_SLEEP; sleep 2; }
