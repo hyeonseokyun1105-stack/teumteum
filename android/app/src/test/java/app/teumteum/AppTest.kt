@@ -330,8 +330,6 @@ class AppTest {
         val over = Tips.load(app).tips.mapNotNull { t ->
             c.get().show(t)
             shadowOf(android.os.Looper.getMainLooper()).idle()
-            scroll.viewTreeObserver.dispatchOnPreDraw()
-            shadowOf(android.os.Looper.getMainLooper()).idle()
             sizes += c.get().findViewById<TextView>(R.id.body).textSize / 2.625f
             val more = scroll.getChildAt(0).height - scroll.height
             if (more > 0) "${t.title} ${(more / 2.625).toInt()}dp" else null

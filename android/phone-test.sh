@@ -14,6 +14,8 @@ check() { # 이름, 있어야 하는지(yes/no)
     echo "실패  $1 : $now"; FAIL=1
     # 원인을 알 수 있게 직전 10초 남짓의 화면 전환 기록을 남긴다
     adb logcat -d -b events -v time | grep -E 'teumteum|screen_toggled|power_screen_state|wm_set_resumed|wm_task_moved' | tail -25 | cut -c7-190
+    adb shell dumpsys activity broadcasts > "shots/$1-broadcasts.txt"
+    adb logcat -d -v time > "shots/$1-log.txt"
   fi
   shot "$1"
 }
@@ -23,6 +25,8 @@ on() { adb shell input keyevent KEYCODE_WAKEUP; }
 adb install -r "$APK" || exit 1
 adb shell appops set $APP SYSTEM_ALERT_WINDOW allow
 adb logcat -c
+adb logcat -b events -v time > shots/events.txt &
+trap "kill $!" EXIT
 adb shell am start -W -n $APP/.MainActivity; sleep 2; shot 0-main
 sleep 15 # 설치 직후의 뒷정리가 끝나기를 기다린다
 adb shell input keyevent KEYCODE_HOME; sleep 1
@@ -60,5 +64,6 @@ adb shell input tap $((W*88/100)) $((H*94/1000)); sleep 2; shot 11-설정
 adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell am force-stop com.android.chrome 2>/dev/null
 adb shell dumpsys meminfo $APP | grep -E 'TOTAL PSS|TOTAL:' | head -1
+python3 android/card-delay.py shots/events.txt
 adb logcat -d -b crash | grep -A20 "$APP" && FAIL=1
 exit $FAIL
