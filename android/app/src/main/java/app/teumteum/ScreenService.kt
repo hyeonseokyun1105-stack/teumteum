@@ -65,7 +65,11 @@ class ScreenService : Service() {
         } else {
             startForeground(1, notification)
         }
-        registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) })
+        // 이 신호는 수십 곳에 한 줄로 차례차례 전달된다. 뒤에 서면 앞의 앱이 바쁠 때 카드가 몇 초씩 늦으므로 앞에서 받는다.
+        registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            priority = IntentFilter.SYSTEM_HIGH_PRIORITY - 1
+        })
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY

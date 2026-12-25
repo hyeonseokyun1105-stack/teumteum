@@ -302,6 +302,12 @@ class AppTest {
         assertTrue(a.isFinishing)
     }
 
+    @Test fun `화면 신호를 다른 앱보다 먼저 받는다`() {
+        Robolectric.buildService(ScreenService::class.java).create()
+        val ours = shadowOf(app).registeredReceivers.map { it.intentFilter }.filter { it.hasAction(android.content.Intent.ACTION_SCREEN_OFF) }
+        assertEquals(listOf(999), ours.map { it.priority })
+    }
+
     @Test fun `휴대폰이 느려서 움직임이 한 번만 전달돼도 닫힌다`() {
         val a = card().get()
         swipe(a, -900f, steps = 1)
