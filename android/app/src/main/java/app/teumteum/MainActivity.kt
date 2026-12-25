@@ -112,6 +112,7 @@ class MainActivity : Activity() {
                 view.findViewById<TextView>(R.id.body).text = tip.body.keepWords()
                 view.findViewById<TextView>(R.id.example).text = tip.example.keepWords()
                 view.findViewById<View>(R.id.example_box).visibility = if (tip.example.isEmpty()) View.GONE else View.VISIBLE
+                drawSummary(view, tip)
                 val save = view.findViewById<TextView>(R.id.save)
                 fun draw() {
                     val on = tip.id in prefs.saved

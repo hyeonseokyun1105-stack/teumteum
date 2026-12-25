@@ -15,7 +15,7 @@ Claude Code와 Codex의 공식 문서와 변경 기록만 모으고, 모든 팁�
 1. 정해 둔 공식 주소에서 최근 21일 안의 소식과 사용법 문서를 읽습니다.
 2. 새 자료가 있을 때만 BAZE를 하루 한 번 부릅니다.
 3. AI가 근거로 든 문장이 원문에 실제로 있는지 대조하고, 없으면 버립니다.
-4. 길이, 말투, 중복, 주소 검사를 통과한 것만 저장합니다. 소식은 60일이 지나면 빠집니다.
+4. 길이, 격식체, 주소를 검사하고, 이미 있는 팁과 같은 원문 문장에서 나왔거나 글이 비슷하면 버립니다. 통과한 것만 저장합니다. 소식은 60일이 지나면 빠집니다.
 
 ## 처음 설정
 
@@ -33,5 +33,6 @@ python collector/collect.py drafts 작업.json    # 파일의 "tips"에 쓴 초�
 
 ```
 python -m unittest discover -s collector/tests
+python collector/check_tips.py                  # 저장된 팁을 원문과 다시 대조
 cd android && ./gradlew testDebugUnitTest assembleDebug
 ```

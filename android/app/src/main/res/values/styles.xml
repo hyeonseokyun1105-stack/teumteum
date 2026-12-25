@@ -16,9 +16,10 @@
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
-    <style name="Label"><item name="android:textSize">13sp</item><item name="android:textColor">@color/accent</item><item name="android:textStyle">bold</item></style>
-    <style name="Small"><item name="android:textSize">13sp</item><item name="android:textColor">@color/sub</item></style>
-    <style name="Body"><item name="android:textSize">16sp</item><item name="android:textColor">@color/ink</item><item name="android:lineSpacingMultiplier">1.35</item></style>
+    <!-- fallbackLineSpacing을 끄면 한글 글꼴의 위아래 여백이 줄 간격에 겹쳐 더해지지 않는다. -->
+    <style name="Label"><item name="android:fallbackLineSpacing">false</item><item name="android:textSize">13sp</item><item name="android:textColor">@color/accent</item><item name="android:textStyle">bold</item></style>
+    <style name="Small"><item name="android:fallbackLineSpacing">false</item><item name="android:textSize">13sp</item><item name="android:textColor">@color/sub</item></style>
+    <style name="Body"><item name="android:textSize">16sp</item><item name="android:textColor">@color/ink</item><item name="android:lineSpacingMultiplier">1.35</item><item name="android:fallbackLineSpacing">false</item></style>
     <style name="Action">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

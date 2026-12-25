@@ -19,6 +19,7 @@
             <TextView style="@style/Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/example_label" />
             <TextView android:id="@+id/example" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" />
         </LinearLayout>
+        <include layout="@layout/summary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp">
             <TextView android:id="@+id/save" style="@style/Action" android:layout_marginEnd="28dp" android:text="@string/save" />
             <TextView android:id="@+id/open" style="@style/Action" android:text="@string/open" />

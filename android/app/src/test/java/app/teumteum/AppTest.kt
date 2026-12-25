@@ -48,6 +48,8 @@ class AppTest {
         val dir = System.getProperty("shots").orEmpty().ifEmpty { return }
         shadowOf(android.os.Looper.getMainLooper()).idle()
         val v = activity.window.decorView
+        v.viewTreeObserver.dispatchOnPreDraw()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
         val bitmap = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bitmap))
         File(dir).mkdirs()
@@ -72,6 +74,26 @@ class AppTest {
         assertEquals("new", Picker.pick(tips, emptyList())!!.id)
         assertEquals("how", Picker.pick(tips, listOf("new"))!!.id)
         assertNull(Picker.pick(emptyList(), emptyList()))
+    }
+
+    @Test fun `같은 원문에서 나온 팁은 가까이 붙여 보여 주지 않는다`() {
+        val tips = listOf("a", "a", "a", "b", "c").mapIndexed { i, page -> tip("$i").copy(url = "https://github.com/$page") }
+        repeat(30) { seed ->
+            val shown = mutableListOf("0")
+            repeat(2) { shown += Picker.pick(tips, shown, Random(seed))!!.id }
+            assertEquals(setOf("0", "3", "4"), shown.toSet())
+        }
+        assertNotNull(Picker.pick(tips.take(3), listOf("0")))
+    }
+
+    @Test fun `모든 팁에 원문 요약과 출처 이름이 있다`() {
+        for (t in Tips.load(app).tips) {
+            assertTrue(t.title, t.summary.length >= 40)
+            assertTrue(t.sourceName, t.sourceName.contains("공식 문서") || t.sourceName.contains("변경 기록"))
+        }
+        val a = showTip("seed-33")
+        assertEquals("Claude Code 변경 기록 v2.1.354, 12월 21일 발표", a.text(R.id.source).replace("\u2060", ""))
+        assertTrue(a.text(R.id.summary).isNotEmpty())
     }
 
     // 저장과 읽기
@@ -260,10 +282,10 @@ class AppTest {
         assertEquals(title, c.get().text(R.id.title))
     }
 
-    private fun swipe(a: CardActivity, dy: Float, steps: Int = 10) {
+    private fun swipe(a: CardActivity, dy: Float, steps: Int = 10, start: Float = 0.6f) {
         val root = a.findViewById<View>(R.id.root)
         val x = root.width / 2f
-        val from = root.height * 0.6f
+        val from = root.height * start
         var t = 0L
         fun send(action: Int, y: Float) = MotionEvent.obtain(0, t, action, x, y, 0).also { root.dispatchTouchEvent(it); it.recycle(); t += 16 }
         send(MotionEvent.ACTION_DOWN, from)
@@ -286,13 +308,36 @@ class AppTest {
         assertTrue(a.isFinishing)
     }
 
-    @Test @Config(qualifiers = "w320dp-h560dp-mdpi") fun `글이 넘쳐도 한 번 밀어서 닫힌다`() {
+    @Test @Config(qualifiers = "w320dp-h560dp-mdpi") fun `글이 넘치면 글부터 넘기고 아래쪽에서 밀면 바로 닫힌다`() {
         val a = showTip("seed-01")
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertTrue(a.findViewById<View>(R.id.scroll).canScrollVertically(1))
-        swipe(a, -a.findViewById<View>(R.id.root).height * 0.5f)
+        val height = a.findViewById<View>(R.id.root).height
+        swipe(a, -height * 0.2f)
+        assertFalse(a.isFinishing)
+        assertTrue(a.findViewById<View>(R.id.scroll).scrollY > 0)
+        a.findViewById<View>(R.id.scroll).scrollTo(0, 0)
+        swipe(a, -height * 0.5f, start = 0.95f)
         assertTrue("밀린 거리 ${(a.findViewById<View>(R.id.root) as SwipeLayout).getChildAt(0).translationY}, " +
             "스크롤 남음 ${a.findViewById<View>(R.id.scroll).canScrollVertically(1)}", a.isFinishing)
+    }
+
+    /** 갤럭시에서 가장 흔한 크기(360x780)에서 상태 표시줄 자리를 뺀 화면에 모든 팁이 스크롤 없이 들어가야 한다. */
+    @Test @Config(qualifiers = "w360dp-h720dp-420dpi") fun `흔한 갤럭시 화면에 모든 팁이 한눈에 들어온다`() {
+        val c = card()
+        val scroll = c.get().findViewById<android.widget.ScrollView>(R.id.scroll)
+        val sizes = mutableSetOf<Float>()
+        val over = Tips.load(app).tips.mapNotNull { t ->
+            c.get().show(t)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            scroll.viewTreeObserver.dispatchOnPreDraw()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            sizes += c.get().findViewById<TextView>(R.id.body).textSize / 2.625f
+            val more = scroll.getChildAt(0).height - scroll.height
+            if (more > 0) "${t.title} ${(more / 2.625).toInt()}dp" else null
+        }
+        assertEquals(emptyList<String>(), over)
+        assertTrue("글자 크기 $sizes", sizes.min() >= 15.9f && sizes.max() > 18f)
     }
 
     // 첫 화면과 설정
@@ -330,7 +375,10 @@ class AppTest {
     }
 
     @Test fun shotCard() = shot(showTip("seed-01"), "card_light")
+    @Test fun shotCardPlain() = shot(showTip("seed-38"), "card_plain")
+    @Test @Config(qualifiers = "w360dp-h780dp-420dpi") fun shotCardGalaxy() = shot(showTip("seed-20"), "card_360")
     @Test @Config(qualifiers = "+night") fun shotCardNight() = shot(showTip("seed-33"), "card_dark")
+    @Test fun `명령어의 빗금은 줄 끝에 혼자 남지 않는다`() = assertEquals("a /\u2060clear b/c", "a /clear b/c".keepWords())
     @Test fun `줄은 띄어쓰기에서만 바뀐다`() {
         val v = showTip("seed-01").findViewById<TextView>(R.id.body)
         shadowOf(android.os.Looper.getMainLooper()).idle()

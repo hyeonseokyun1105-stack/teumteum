@@ -10,7 +10,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.TextView
 import android.widget.Toast
 import java.lang.ref.WeakReference
@@ -101,7 +104,7 @@ class CardActivity : Activity() {
         show(next)
     }
 
-    private fun show(next: Tip) {
+    internal fun show(next: Tip) {
         tip = next
         seen = hasWindowFocus() && isScreenOn()
         findViewById<TextView>(R.id.label).text = tipLabel(next)
@@ -109,9 +112,37 @@ class CardActivity : Activity() {
         findViewById<TextView>(R.id.body).text = next.body.keepWords()
         findViewById<View>(R.id.example_box).visibility = if (next.example.isEmpty()) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.example).text = next.example.keepWords()
-        findViewById<TextView>(R.id.source).text = getString(R.string.source, next.dateLabel)
+        drawSummary(findViewById(R.id.root), next)
         findViewById<View>(R.id.scroll).scrollTo(0, 0)
         drawSaved()
+        fillScreen()
+    }
+
+    /** 크기를 바꿀 글자 칸과 원래 크기. */
+    private val sizes by lazy {
+        listOf(R.id.title, R.id.body, R.id.example, R.id.summary)
+            .map { id -> findViewById<TextView>(id).let { it to it.textSize } }
+    }
+
+    /** 글이 짧으면 글자를 키워 화면을 채운다. 스크롤이 생기지 않는 가장 큰 크기를 고르고, 원래 크기보다 줄이지는 않는다. */
+    private fun fillScreen() {
+        val scroll = findViewById<ViewGroup>(R.id.scroll)
+        val inside = scroll.getChildAt(0)
+        // 첫 그림을 그리기 직전에 크기를 정해야 글자가 커지는 모습이 보이지 않는다.
+        scroll.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                scroll.viewTreeObserver.removeOnPreDrawListener(this)
+                val width = View.MeasureSpec.makeMeasureSpec(scroll.width, View.MeasureSpec.EXACTLY)
+                for (scale in SCALES) {
+                    for ((view, size) in sizes) view.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * scale)
+                    inside.measure(width, View.MeasureSpec.UNSPECIFIED)
+                    if (inside.measuredHeight <= scroll.height) break
+                }
+                scroll.requestLayout()
+                return false
+            }
+        })
+        scroll.invalidate()
     }
 
     private fun drawSaved() {
@@ -141,6 +172,7 @@ class CardActivity : Activity() {
     }
 
     companion object {
+        private val SCALES = listOf(1.35f, 1.3f, 1.25f, 1.2f, 1.15f, 1.1f, 1.05f, 1f)
         private var current: WeakReference<CardActivity>? = null
 
         /** 준비해 두었거나 보이는 카드가 있는지. */
@@ -157,10 +189,17 @@ class CardActivity : Activity() {
     }
 }
 
-private val INSIDE_WORD = Regex("(?<=[가-힣])(?=\\S)|(?<=\\S)(?=[가-힣])")
+private val INSIDE_WORD = Regex("(?<=[가-힣])(?=\\S)|(?<=\\S)(?=[가-힣])|(?<=(?:^|\\s)/)(?=\\S)")
 
-/** 한글은 단어 중간에서도 줄이 바뀐다. 글자 사이에 보이지 않는 연결 문자를 넣어 띄어쓰기에서만 바뀌게 한다. */
+/** 한글은 단어 중간에서도 줄이 바뀐다. 글자 사이에 보이지 않는 연결 문자를 넣어 띄어쓰기에서만 바뀌게 한다. /clear 같은 명령의 빗금도 떨어지지 않는다. */
 fun String.keepWords() = replace(INSIDE_WORD, "\u2060")
+
+/** 카드와 목록이 함께 쓰는 원문 요약 칸을 채운다. */
+fun drawSummary(root: View, tip: Tip) {
+    root.findViewById<View>(R.id.summary_box).visibility = if (tip.summary.isEmpty()) View.GONE else View.VISIBLE
+    root.findViewById<TextView>(R.id.summary).text = tip.summary.keepWords()
+    root.findViewById<TextView>(R.id.source).text = root.context.getString(R.string.source, tip.sourceName, tip.dateLabel).keepWords()
+}
 
 fun Context.tipLabel(tip: Tip) = tip.toolName + "  " + getString(if (tip.isNew) R.string.kind_new else R.string.kind_howto)
 

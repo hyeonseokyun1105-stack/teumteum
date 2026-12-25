@@ -24,7 +24,7 @@ sleep 15 # 설치 직후의 뒷정리가 끝나기를 기다린다
 adb shell input keyevent KEYCODE_HOME; sleep 1
 
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
-swipe() { adb shell input swipe $((W/2)) $((H*6/10)) $((W/2)) $((H/10)) 200; }
+swipe() { adb shell input swipe $((W/2)) $((H*90/100)) $((W/2)) $((H*30/100)) 200; }
 off; on; check 1-켜면-뜬다 yes
 for i in 1 2 3; do
   swipe; check 2-밀면-닫힌다-$i no

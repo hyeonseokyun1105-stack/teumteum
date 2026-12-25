@@ -10,9 +10,16 @@ import java.time.LocalDate
 data class Tip(
     val id: String, val tool: String, val isNew: Boolean,
     val title: String, val body: String, val example: String,
-    val url: String, val date: String,
+    val url: String, val date: String, val summary: String = "",
 ) {
     val toolName get() = if (tool == "claude") "Claude Code" else "Codex"
+
+    /** 어느 공식 자료인지. 예: Claude Code 변경 기록 v2.1.354 */
+    val sourceName: String get() = when {
+        "/releases/tag/" in url -> "$toolName 변경 기록 " + url.substringAfterLast('/')
+        "/changelog" in url -> "$toolName 변경 기록"
+        else -> "$toolName 공식 문서"
+    }
 
     /** 2026-12-21 -> 12월 21일. 새 소식은 발표한 날, 요령은 문서를 확인한 날이다. */
     val dateLabel: String get() {
@@ -72,7 +79,7 @@ object Tips {
                 Tip(
                     o.getString("id"), o.getString("tool"), o.getString("kind") == "new",
                     o.getString("title"), o.getString("body"), o.optString("try"),
-                    o.getString("url"), o.getString("date"),
+                    o.getString("url"), o.getString("date"), o.optString("summary"),
                 ).also {
                     val uri = URI(it.url)
                     require(uri.scheme == "https" && uri.host in HOSTS)
@@ -96,15 +103,18 @@ object Picker {
     fun pick(tips: List<Tip>, shown: List<String>, random: kotlin.random.Random = kotlin.random.Random): Tip? {
         if (tips.isEmpty()) return null
         val order = shown.withIndex().associate { (i, id) -> id to i }
+        // 같은 원문에서 나온 팁은 내용이 이어지므로, 최근 세 번 안에 본 원문은 되도록 피한다.
+        val recent = shown.takeLast(3).mapNotNull { id -> tips.find { it.id == id }?.url }
+        fun List<Tip>.fresh() = filter { it.url !in recent }.ifEmpty { this }
         val unseen = tips.filter { it.id !in order }
         if (unseen.isNotEmpty()) {
             // 새 소식만 줄줄이 나오지 않게, 직전에 소식을 봤다면 이번에는 요령을 고른다.
             val lastWasNew = tips.find { it.id == shown.lastOrNull() }?.isNew == true
             val (news, howto) = unseen.partition { it.isNew }
-            return if (news.isNotEmpty() && (!lastWasNew || howto.isEmpty())) news.maxBy { it.date }
-            else howto.random(random)
+            return if (news.isNotEmpty() && (!lastWasNew || howto.isEmpty())) news.fresh().maxBy { it.date }
+            else howto.fresh().random(random)
         }
         val oldest = tips.sortedBy { order.getValue(it.id) }
-        return oldest.take((oldest.size / 3).coerceAtLeast(1)).random(random)
+        return oldest.take((oldest.size / 3).coerceAtLeast(1)).fresh().random(random)
     }
 }

@@ -8,13 +8,14 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
 
-/** 위로 미는 손짓을 따라 움직이다가 충분히 밀면 닫는다. 글이 길어 스크롤이 남았으면 스크롤이 먼저다. */
+/** 위로 미는 손짓을 따라 움직이다가 충분히 밀면 닫는다. 글이 길어 스크롤이 남았으면 스크롤이 먼저지만, 글 아래쪽(버튼과 안내)에서 밀면 바로 닫는다. */
 class SwipeLayout(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {
     var onClose: () -> Unit = {}
     private val config = ViewConfiguration.get(context)
     private var startX = 0f
     private var startY = 0f
     private var startScroll = 0
+    private var fromBelow = false
     private val tracker = VelocityTracker.obtain()
 
     /** 스크롤하던 손짓이 닫기로 이어져도 속도를 알 수 있게, 손이 닿는 순간부터 화면 기준으로 잰다. */
@@ -31,12 +32,16 @@ class SwipeLayout(context: Context, attrs: AttributeSet?) : FrameLayout(context,
             MotionEvent.ACTION_DOWN -> {
                 startX = e.rawX
                 startY = e.rawY
-                startScroll = findViewById<View>(R.id.scroll).scrollY
+                val scroll = findViewById<View>(R.id.scroll)
+                startScroll = scroll.scrollY
+                val at = IntArray(2).also(scroll::getLocationInWindow)
+                val me = IntArray(2).also(::getLocationInWindow)
+                fromBelow = e.y > at[1] - me[1] + scroll.height
             }
             MotionEvent.ACTION_MOVE -> {
                 val up = startY - e.rawY
                 val scroll = findViewById<View>(R.id.scroll)
-                if (up > config.scaledTouchSlop && up > Math.abs(e.rawX - startX) && !scroll.canScrollVertically(1)) {
+                if (up > config.scaledTouchSlop && up > Math.abs(e.rawX - startX) && (fromBelow || !scroll.canScrollVertically(1))) {
                     // 글을 스크롤하다 넘어왔으면 여기서부터, 아니면 처음 닿은 곳부터 민 거리로 친다.
                     if (scroll.scrollY != startScroll) startY = e.rawY
                     return true
