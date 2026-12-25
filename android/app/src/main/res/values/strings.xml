@@ -26,9 +26,9 @@
     <string name="enabled_note">통화 중에는 나오지 않아요</string>
     <string name="interval">얼마나 자주</string>
     <string name="every0">매번</string>
-    <string name="every10">10분</string>
-    <string name="every30">30분</string>
-    <string name="every60">1시간</string>
+    <string name="every10">10분마다</string>
+    <string name="every30">30분마다</string>
+    <string name="every60">1시간마다</string>
     <string name="tools">받아 볼 도구</string>
     <string name="claude">Claude Code</string>
     <string name="codex">Codex</string>

@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
@@ -11,6 +13,7 @@ import android.os.SystemClock
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
+import java.lang.ref.WeakReference
 
 /** 화면을 켜면 나오는 팁 카드. 위로 밀거나 아래 글자를 누르면 닫힌다. */
 class CardActivity : Activity() {
@@ -20,8 +23,16 @@ class CardActivity : Activity() {
     /** 이번 카드를 사용자가 실제로 봤는지. 켜진 화면에서 카드가 맨 앞에 온 적이 있으면 참이다. */
     private var seen = false
 
+    /** 카드가 떠 있는 동안 알람이나 전화벨이 울리기 시작하면 자리를 비켜 준다. */
+    private val playback = object : AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+            if (ScreenService.busy(this@CardActivity)) close()
+        }
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        current = WeakReference(this)
         prefs = Prefs(this)
         setContentView(R.layout.card)
         padForSystemBars(findViewById(R.id.content))
@@ -45,9 +56,9 @@ class CardActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        isVisible = true
+        getSystemService(AudioManager::class.java).registerAudioPlaybackCallback(playback, null)
         // 꺼진 화면에 미리 준비해 둔 사이 전화가 왔다면 방해하지 않고 사라진다.
-        if (ScreenService.inCall(this)) close()
+        if (ScreenService.busy(this)) close()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -57,15 +68,18 @@ class CardActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        isVisible = false
+        getSystemService(AudioManager::class.java).unregisterAudioPlaybackCallback(playback)
+        // 막 켜지는 중이라 아직 못 본 카드라면 그대로 둔다.
+        if (isChangingConfigurations || !seen) return
         // 본 카드가 켜진 화면에서 가려졌다면 홈이나 다른 앱으로 간 것이다.
-        // 화면이 꺼졌거나 막 켜지는 중이라 아직 못 본 카드라면 그대로 둔다.
-        if (!isChangingConfigurations && seen && isScreenOn()) close()
+        // 화면이 꺼졌을 때는, 매번 보기라면 다음 팁으로 바뀔 테니 두고 간격을 둔 경우에는 닫는다.
+        if (isScreenOn() || prefs.intervalMinutes > 0) close()
     }
 
     private fun isScreenOn() = getSystemService(PowerManager::class.java).isInteractive
 
     override fun onDestroy() {
+        if (current?.get() === this) current = null
         super.onDestroy()
     }
 
@@ -122,9 +136,12 @@ class CardActivity : Activity() {
     }
 
     companion object {
-        /** 카드가 지금 화면에 나와 있는지. */
-        var isVisible = false
-            internal set
+        private var current: WeakReference<CardActivity>? = null
+
+        /** 준비해 두었거나 보이는 카드가 있는지. */
+        val isAlive get() = current?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
+
+        internal fun forget() { current = null }
 
         /** 마지막으로 닫힌 때. 방금 닫은 카드를 다시 띄우지 않는 데 쓴다. */
         var closedAt = -60_000L

@@ -5,6 +5,7 @@ import android.util.AtomicFile
 import org.json.JSONObject
 import java.io.File
 import java.net.URI
+import java.time.LocalDate
 
 data class Tip(
     val id: String, val tool: String, val isNew: Boolean,
@@ -34,13 +35,14 @@ object Tips {
             val bundled = parse(context.assets.open("tips.json").bufferedReader().use { it.readText() })
             val saved = runCatching { parse(String(file(context).readFully())) }.getOrNull()
             // 앱을 업데이트해서 기본 팁이 더 최신일 수도 있다.
-            (if (saved != null && saved.updatedAt >= bundled.updatedAt) saved else bundled).also { cached = it }
+            val newest = if (saved != null && saved.updatedAt >= bundled.updatedAt) saved else bundled
+            newest.copy(tips = current(newest.tips)).also { cached = it }
         }
     }
 
     /** 내려받은 내용이 정상일 때만 저장한다. */
     fun save(context: Context, text: String) {
-        val parsed = parse(text)
+        parse(text)
         synchronized(this) {
             val target = file(context)
             val out = target.startWrite()
@@ -53,7 +55,12 @@ object Tips {
             }
             cached = null
         }
-        check(parsed.tips.isNotEmpty())
+    }
+
+    /** 발표한 지 60일이 넘은 소식은 더 이상 새 소식이 아니므로 뺀다. 요령은 계속 둔다. */
+    fun current(tips: List<Tip>, today: LocalDate = LocalDate.now()): List<Tip> {
+        val limit = today.minusDays(60).toString()
+        return tips.filter { !it.isNew || it.date >= limit }.ifEmpty { tips }
     }
 
     fun parse(text: String): TipFile {

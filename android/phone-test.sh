@@ -42,6 +42,18 @@ adb shell locksettings clear --old 1234
 adb shell am start -n $APP/.MainActivity; sleep 1; adb shell input keyevent KEYCODE_HOME
 for i in $(seq 1 15); do off >/dev/null; on; sleep 1; done
 check 8-여러-번-반복해도-뜬다 yes
+# 화면이 꺼진 사이 다른 화면(알람, 카메라 등)이 위에 뜨면 카드가 끼어들지 않아야 한다
+adb shell input keyevent KEYCODE_HOME; off
+adb shell am start -n com.android.settings/.Settings >/dev/null; sleep 2
+on; check 9-다른-화면이-덮으면-끼어들지-않는다 no
+adb shell input keyevent KEYCODE_HOME; sleep 1
+off; on; check 9-그-뒤에는-다시-뜬다 yes
+# 목록에서 항목을 눌러 펼치고 다시 눌러 접는다
+adb shell wm dismiss-keyguard; adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 2
+adb shell input tap $((W/2)) $((H*70/100)); sleep 1; shot 10-목록-펼침
+adb shell input tap $((W/2)) $((H*70/100)); sleep 1; shot 10-목록-접힘
+adb shell input tap $((W*88/100)) $((H*94/1000)); sleep 2; shot 11-설정
+adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell am force-stop com.android.chrome 2>/dev/null
 adb shell dumpsys meminfo $APP | grep -E 'TOTAL PSS|TOTAL:' | head -1
 adb logcat -d -b crash | grep -A20 "$APP" && FAIL=1

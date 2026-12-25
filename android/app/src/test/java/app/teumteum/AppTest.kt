@@ -35,7 +35,7 @@ class AppTest {
 
     @Before fun setUp() {
         Tips.forget()
-        CardActivity.isVisible = false
+        CardActivity.forget()
         CardActivity.closedAt = -60_000L
         prefs = Prefs(app)
         ShadowSettings.setCanDrawOverlays(true)
@@ -159,6 +159,50 @@ class AppTest {
         assertNull(started())
     }
 
+    @Test fun `준비된 카드가 다른 화면에 덮여 있으면 끼어들지 않는다`() {
+        Robolectric.buildService(ScreenService::class.java).create()
+        val c = Robolectric.buildActivity(CardActivity::class.java).create()
+        started()
+        send(Intent.ACTION_SCREEN_ON)
+        assertNull(started())
+        c.destroy()
+        send(Intent.ACTION_SCREEN_ON)
+        assertNotNull(started())
+    }
+
+    private fun sound(usage: Int?) = shadowOf(app.getSystemService(AudioManager::class.java)).setActivePlaybackConfigurationsFor(
+        listOfNotNull(usage).map { android.media.AudioAttributes.Builder().setUsage(it).build() }, true)
+
+    @Test fun `알람이 울리면 띄우지 않고 떠 있던 카드는 비켜 준다`() {
+        Robolectric.buildService(ScreenService::class.java).create()
+        sound(android.media.AudioAttributes.USAGE_ALARM)
+        send(Intent.ACTION_SCREEN_OFF)
+        assertNull(started())
+        sound(android.media.AudioAttributes.USAGE_MEDIA)
+        val a = card().get()
+        assertFalse(a.isFinishing)
+        sound(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(a.isFinishing)
+        sound(null)
+    }
+
+    @Test fun `간격을 둔 경우 화면을 끄면 보던 카드는 닫힌다`() {
+        val power = shadowOf(app.getSystemService(PowerManager::class.java))
+        prefs.intervalMinutes = 30
+        val a = card().windowFocusChanged(true)
+        power.turnScreenOn(false)
+        a.pause().stop()
+        assertTrue(a.get().isFinishing)
+        power.turnScreenOn(true)
+    }
+
+    @Test fun `두 달 넘은 소식은 빠지고 요령은 남는다`() {
+        val tips = listOf(tip("old", true, "2026-10-01"), tip("new", true, "2026-12-01"), tip("how", false, "2020-01-01"))
+        assertEquals(listOf("new", "how"), Tips.current(tips, java.time.LocalDate.of(2026, 12, 25)).map { it.id })
+        assertEquals(1, Tips.current(listOf(tip("old", true, "2020-01-01"))).size)
+    }
+
     // 카드
     @Test fun `카드는 버튼으로 넘기고 저장하고 닫는다`() {
         val c = card()
@@ -173,7 +217,7 @@ class AppTest {
         a.findViewById<View>(R.id.close).performClick()
         assertTrue(a.isFinishing)
         c.pause().stop().destroy()
-        assertFalse(CardActivity.isVisible)
+        assertFalse(CardActivity.isAlive)
         // 방금 닫았으면 뒤늦게 온 켜짐 신호가 카드를 다시 부르지 않는다
         Robolectric.buildService(ScreenService::class.java).create()
         started()

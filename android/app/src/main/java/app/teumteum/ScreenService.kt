@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -26,10 +27,13 @@ import android.util.Log
 class ScreenService : Service() {
     private val handler = Handler(Looper.getMainLooper())
 
-    /** 켜진 뒤에도 카드가 안 보이면 띄운다. 그 사이 사용자가 닫은 카드는 다시 부르지 않는다. */
+    /**
+     * 켜졌는데 준비된 카드가 없으면 띄운다. 그 사이 사용자가 닫은 카드는 다시 부르지 않는다.
+     * 준비된 카드가 있는데 안 보인다면 알람이나 카메라처럼 다른 화면이 일부러 그 위에 뜬 것이므로 끼어들지 않는다.
+     */
     private fun ensureCard(context: Context) {
         val justClosed = SystemClock.elapsedRealtime() - CardActivity.closedAt < 3000
-        if (!CardActivity.isVisible && !justClosed) showCard(context)
+        if (!CardActivity.isAlive && !justClosed) showCard(context)
     }
 
     private val receiver = object : BroadcastReceiver() {
@@ -90,12 +94,20 @@ class ScreenService : Service() {
             }
         }
 
-        fun inCall(context: Context) =
-            context.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
+        private val URGENT = setOf(
+            AudioAttributes.USAGE_ALARM, AudioAttributes.USAGE_NOTIFICATION_RINGTONE,
+            AudioAttributes.USAGE_VOICE_COMMUNICATION, AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING)
+
+        /** 통화 중이거나 알람, 전화벨이 울리는 중인지. 이럴 때는 카드를 띄우지 않는다. */
+        fun busy(context: Context): Boolean {
+            val audio = context.getSystemService(AudioManager::class.java)
+            return audio.mode != AudioManager.MODE_NORMAL ||
+                audio.activePlaybackConfigurations.any { it.audioAttributes.usage in URGENT }
+        }
 
         fun showCard(context: Context) {
             val prefs = Prefs(context)
-            if (!prefs.enabled || !canShow(context) || inCall(context) || !prefs.isDue(System.currentTimeMillis())) return
+            if (!prefs.enabled || !canShow(context) || busy(context) || !prefs.isDue(System.currentTimeMillis())) return
             context.startActivity(CardActivity.intent(context))
         }
     }

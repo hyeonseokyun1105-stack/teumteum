@@ -110,7 +110,7 @@ class MainActivity : Activity() {
             view.findViewById<View>(R.id.detail).visibility = if (open) View.VISIBLE else View.GONE
             if (open) {
                 view.findViewById<TextView>(R.id.body).text = tip.body.keepWords()
-                view.findViewById<TextView>(R.id.example).text = tip.example
+                view.findViewById<TextView>(R.id.example).text = tip.example.keepWords()
                 view.findViewById<View>(R.id.example_box).visibility = if (tip.example.isEmpty()) View.GONE else View.VISIBLE
                 val save = view.findViewById<TextView>(R.id.save)
                 fun draw() {
