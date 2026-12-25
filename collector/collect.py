@@ -18,7 +18,7 @@ from pathlib import Path
 
 from common import STATE_FILE, TIPS_FILE, check_tip, is_duplicate, load, public, save
 
-BAZE_URL = os.environ.get("BAZE_BASE_URL") or "https://factchat-cloud.mindlogic.ai/v1/gateway"
+BAZE_URL = os.environ.get("BAZE_BASE_URL") or "https://api.baze.co/v1/gateway"
 BAZE_MODEL = os.environ.get("BAZE_MODEL") or "claude-haiku-5-5"
 
 NEW_DAYS = 21        # 이보다 오래된 소식은 새로 넣지 않는다
